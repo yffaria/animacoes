@@ -1,0 +1,17 @@
+{
+  "name": "animacoes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "ver": "node scripts/render.mjs --ver",
+    "quadros": "node scripts/render.mjs --quadros",
+    "render": "node scripts/render.mjs",
+    "interativo": "node scripts/interativo.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "mediabunny": "^1.66.8",
+    "puppeteer-core": "^26.3.0",
+    "three": "^0.188.0"
+  }
+}

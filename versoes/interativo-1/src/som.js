@@ -1,0 +1,29 @@
+// Som ao vivo: cidade ao longe, grilos, passos, trem e sinos, tudo sintetizado.
+export function criarSom() {
+  let c, geral, ruido, ronco, vento, reverb, ligado = false, relogio;
+  const hz = (m) => 440 * 2 ** ((m - 69) / 12);
+  function montar() {
+    c = new (window.AudioContext || window.webkitAudioContext)(); const sr = c.sampleRate;
+    const lim = c.createDynamicsCompressor(); geral = c.createGain(); geral.gain.value = 0; geral.connect(lim).connect(c.destination);
+    ruido = c.createBuffer(1, sr * 4, sr); { const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    reverb = c.createConvolver(); const ir = c.createBuffer(2, sr * 2.6, sr); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / sr / 0.6); } reverb.buffer = ir; const rg = c.createGain(); rg.gain.value = 0.4; reverb.connect(rg).connect(geral);
+    const fonte = (f, q, tipo, v) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = ruido; s.loop = true; b.type = tipo; b.frequency.value = f; b.Q.value = q; a.gain.value = v; s.connect(b).connect(a).connect(geral); s.start(); return a.gain; };
+    fonte(170, 0.4, 'lowpass', 0.5); ronco = fonte(110, 0.5, 'lowpass', 0); vento = fonte(620, 0.5, 'bandpass', 0.02);
+    let prox = 0; const notas = [[45, 57, 60, 64], [41, 53, 60, 64], [48, 55, 59, 64], [43, 55, 59, 62]]; let n = 0;
+    relogio = setInterval(() => {
+      if (!ligado || c.state !== 'running') return; const t = c.currentTime;
+      if (Math.random() < 0.5) { const f = 4200 + Math.random() * 500; for (let i = 0; i < 4; i++) tom(f, t + 0.05 + i * 0.045, 0.012, 0.03, 'sine'); }
+      if (t > prox) { prox = t + 7.5; for (const m of notas[n++ % 4]) for (const d of [-4, 4]) { const o = c.createOscillator(), f = c.createBiquadFilter(), a = c.createGain(); o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = d; f.type = 'lowpass'; f.frequency.value = 520; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(0.022, t + 3); a.gain.linearRampToValueAtTime(0, t + 9); o.connect(f).connect(a); a.connect(geral); a.connect(reverb); o.start(t); o.stop(t + 9.1); } }
+    }, 700);
+  }
+  const tom = (f, t, v, dur, tipo, eco) => { const o = c.createOscillator(), a = c.createGain(); o.type = tipo; o.frequency.value = f; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(v, t + 0.008); a.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(a); a.connect(geral); if (eco) a.connect(reverb); o.start(t); o.stop(t + dur + 0.05); };
+  const por = (v) => geral.gain.setTargetAtTime(v, c.currentTime, 0.3), vivo = () => ligado && c?.state === 'running';
+  return {
+    ligar() { if (!c) montar(); c.resume(); if (!ligado) { ligado = true; } por(0.8); },
+    alternar() { if (!c) montar(); c.resume(); ligado = !ligado; por(ligado ? 0.8 : 0); return ligado; },
+    passo(v) { if (!vivo()) return; const t = c.currentTime; for (const [f, g, d] of [[190, 0.75, 0.09], [1500, 0.17, 0.07], [3800, 0.05, 0.1]]) { const s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = ruido; b.type = 'bandpass'; b.frequency.value = f * (0.9 + Math.random() * 0.2); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g * (v > 2 ? 0.75 : 0.5), t + 0.004); a.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(b).connect(a); a.connect(geral); a.connect(reverb); s.start(t, Math.random() * 3, 0.2); } },
+    trem(d) { if (vivo()) ronco.setTargetAtTime(1.3 / (1 + (d / 28) ** 2), c.currentTime, 0.2); },
+    altura(k) { if (vivo()) vento.setTargetAtTime(0.02 + k * 0.12, c.currentTime, 0.4); },
+    sinos() { if (!vivo()) return; const t = c.currentTime; [[0, 72], [0.4, 76], [0.8, 79], [1.4, 84]].forEach(([d, m]) => { tom(hz(m), t + d, 0.09, 2.6, 'sine', true); tom(hz(m) * 2, t + d, 0.03, 1.4, 'sine', true); }); },
+  };
+}

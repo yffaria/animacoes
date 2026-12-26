@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Monjolo interativo</title>
+<meta name="description" content="Passeio noturno em 3D pelo Viaduto Santa Tereza e pela avenida Assis Chateaubriand, em Belo Horizonte, até o condomínio Parque Monjolo. Quem abre controla uma pessoa a pé e a câmera, com teclado, mouse ou toque, em uma rua molhada iluminada por postes.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--luz:#ffc873;--papel:#fff6e6;--noite:#15121a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--noite);color:var(--papel);font:16px/1.45 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+#tela{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#tela:active{cursor:grabbing}
+button{font:inherit;color:inherit;min-height:44px;padding:0 18px;border:1px solid rgba(255,246,230,.28);border-radius:6px;background:rgba(21,18,26,.72);cursor:pointer;touch-action:manipulation}
+button:hover{background:rgba(60,48,48,.85)}
+button:focus-visible{outline:3px solid var(--luz);outline-offset:2px}
+#inicio{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(20px,6vw,72px);background:var(--noite);transition:background .8s;pointer-events:none}
+#inicio.pronto{background:linear-gradient(90deg,rgba(21,18,26,.86),rgba(21,18,26,.35) 55%,transparent)}
+#inicio>*{pointer-events:auto;max-width:34rem}
+h1{margin:0;font-size:clamp(44px,9vw,84px);line-height:1;font-weight:500}
+#inicio p{margin:.6rem 0 1.3rem}
+#inicios{display:flex;flex-wrap:wrap;gap:10px}
+#inicios button:first-child{background:var(--luz);color:#241a0c;border-color:var(--luz);font-weight:600}
+body:not([data-modo=inicio]) #inicio,body[data-modo=inicio] #barra,body[data-modo=inicio] #dica,body[data-modo=inicio] #vara{display:none}
+#barra{position:fixed;top:14px;right:14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+#dica{position:fixed;left:50%;bottom:28px;translate:-50% 0;margin:0;padding:10px 18px;width:max-content;max-width:calc(100vw - 32px);border-radius:6px;background:rgba(21,18,26,.76);text-align:center;transition:opacity 1.2s 3s;pointer-events:none}
+#dica.some{opacity:0}
+.toque #dica{bottom:auto;top:76px}
+.toque .mouse,body:not(.toque) .dedo,body:not(.toque) #vara{display:none}
+#vara{position:fixed;left:26px;bottom:34px;width:132px;height:132px;border-radius:50%;border:2px solid rgba(255,246,230,.35);background:rgba(21,18,26,.35);touch-action:none}
+#pino{position:absolute;inset:36px;border-radius:50%;background:rgba(255,200,115,.75)}
+#fim{position:fixed;left:clamp(20px,6vw,72px);bottom:clamp(24px,6vw,64px);opacity:0;animation:surge 1.5s 10.5s forwards}
+#fim h2{margin:0;font-size:clamp(44px,8vw,76px);line-height:1;font-weight:500;text-shadow:0 2px 24px #000}
+#fim p{margin:.4rem 0 1rem;text-shadow:0 1px 10px #000}
+@keyframes surge{to{opacity:1}}
+#painel{position:fixed;left:10px;top:10px;font-size:13px}
+kbd{font:inherit;font-weight:600;color:var(--luz)}
+</style>
+</head>
+<body data-modo="inicio">
+<canvas id="tela" aria-label="Cena noturna em 3D"></canvas>
+<section id="inicio">
+  <h1>Monjolo</h1>
+  <p>Atravesse o viaduto, suba a avenida e chegue à portaria do 525.</p>
+  <p id="carga" role="status">Abrindo…</p>
+  <div id="inicios" hidden>
+    <button data-inicio="viaduto">Começar no viaduto</button>
+    <button data-inicio="avenida">Começar na avenida</button>
+    <button data-inicio="portaria">Perto da portaria</button>
+  </div>
+</section>
+<p id="dica"><span class="mouse"><kbd>WASD</kbd> ou <kbd>setas</kbd> andam, <kbd>Shift</kbd> apressa. Arraste o mouse para olhar em volta e role para aproximar.</span><span class="dedo">Use o círculo para andar. Arraste a tela para olhar em volta.</span></p>
+<nav id="barra">
+  <button id="b-sozinho" aria-pressed="false">Andar até o prédio</button>
+  <button id="b-camera">Vista aérea</button>
+  <button id="b-som" aria-pressed="true">Som ligado</button>
+</nav>
+<div id="vara" aria-hidden="true"><div id="pino"></div></div>
+<section id="fim" hidden>
+  <h2>Monjolo</h2>
+  <p>Floresta, Belo Horizonte</p>
+  <button data-inicio="viaduto">Andar de novo</button>
+</section>
+<div id="painel" hidden></div>
+<script type="module">/*APP*/</script>
+</body>
+</html>

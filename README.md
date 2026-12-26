@@ -1,0 +1,35 @@
+# Animações
+
+## Monjolo
+
+Animação 3D de 37 s: alguém atravessa o Viaduto Santa Tereza à noite, sobe a avenida
+Assis Chateaubriand até o condomínio e a câmera sobe até a vista aérea das torres.
+
+Tudo é desenhado por código (three.js). Nenhuma foto entra no vídeo; as fotos serviram
+só de referência para proporção e posição dos prédios.
+
+Precisa de Node e do Google Chrome.
+
+| Comando | O que faz |
+|---|---|
+| `npm install` | instala as dependências |
+| `npm run render` | gera `saida/monjolo-v3.mp4` e a cópia leve `monjolo-v3-leve.mp4` (leva uns 25 min) |
+| `npm run quadros -- 2 9.5 24` | salva só esses segundos em `saida/quadros/` |
+| `npm run ver` | abre um endereço local para ver em tempo real |
+
+Onde mexer: `src/roteiro.js` (tempos, câmera, título), `src/cena.js` (prédios e cidade),
+`src/personagem.js` (roupa e caminhada), `src/audio.js` (trilha e passos).
+
+`src/base.js` tem a luz dos postes e o chão molhado; `src/malha.js` monta o corpo e a roupa. O código da versão 2 está em `versoes/v2/`.
+
+## Versão interativa
+
+`npm run interativo` gera `saida/monjolo-interativo.html`: um arquivo só, que abre com dois cliques
+no navegador e pode ser hospedado como site estático (renomeie para `index.html`).
+O código está em `src/jogo.js` (controles, colisão, câmera), `src/som.js` (som ao vivo) e
+`src/jogo.html` (tela). `src/motor.js` é o motor de imagem dividido com o vídeo.
+Abrir com `#painel` no fim do endereço mostra o tempo por quadro e a resolução.
+`node scripts/testar-interativo.mjs <pasta>` joga sozinho e salva telas.
+
+Só a versão interativa tem os skatistas e a pessoa no arco (`src/vida.js`) e o cruzamento com a Rua Sapucaí e a
+Rua Itambé (`src/ruas.js`). O site fica no Netlify; para atualizar, envie `saida/site/index.html` na tela Deploys.
