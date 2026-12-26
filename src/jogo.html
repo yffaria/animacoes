@@ -36,6 +36,21 @@ body:not([data-modo=inicio]) #inicio,body[data-modo=inicio] #barra,body[data-mod
 #fim p{margin:.4rem 0 1rem;text-shadow:0 1px 10px #000}
 @keyframes surge{to{opacity:1}}
 #painel{position:fixed;left:10px;top:10px;font-size:13px}
+#b-arco{position:fixed;left:50%;bottom:104px;translate:-50% 0;background:var(--luz);color:#241a0c;border-color:var(--luz);font-weight:600;white-space:nowrap}
+#b-arco:hover{background:#ffd896}
+#b-arco kbd{color:inherit}
+body[data-modo=arco] #b-arco{bottom:auto;top:14px;left:14px;translate:none;background:rgba(21,18,26,.72);color:inherit;border-color:rgba(255,246,230,.28);font-weight:400}
+body[data-modo=arco] #dica,body[data-modo=arco] #b-skate,body[data-modo=arco] #b-camera,body[data-modo=arco] #b-sozinho{display:none}
+#manobras{position:fixed;right:22px;bottom:44px;display:flex;flex-direction:column;gap:12px}
+#manobras button{width:92px;height:62px;padding:0}
+body[data-modo=aerea] #manobras,body:not(.toque) #manobras{display:none}
+#aviso{position:fixed;left:50%;bottom:28px;translate:-50% 0;margin:0;padding:10px 18px;width:max-content;max-width:calc(100vw - 32px);border-radius:6px;background:rgba(21,18,26,.76);text-align:center;opacity:0;transition:opacity .5s;pointer-events:none}
+#aviso.ver{opacity:1}
+.toque #aviso{bottom:auto;top:76px}
+.toque #b-arco{bottom:190px}
+#escuro{position:fixed;inset:0;display:grid;place-items:center;background:#08070b;opacity:0;transition:opacity .35s;pointer-events:none}
+#escuro.ver{opacity:1}
+#recado{margin:0;padding:0 24px;font-size:clamp(22px,4vw,34px);text-align:center}
 kbd{font:inherit;font-weight:600;color:var(--luz)}
 </style>
 </head>
@@ -51,12 +66,17 @@ kbd{font:inherit;font-weight:600;color:var(--luz)}
     <button data-inicio="portaria">Perto da portaria</button>
   </div>
 </section>
-<p id="dica"><span class="mouse"><kbd>WASD</kbd> ou <kbd>setas</kbd> andam, <kbd>Shift</kbd> apressa. Arraste o mouse para olhar em volta e role para aproximar.</span><span class="dedo">Use o círculo para andar. Arraste a tela para olhar em volta.</span></p>
+<p id="dica"><span class="mouse"><kbd>W</kbd> <kbd>A</kbd> <kbd>D</kbd> ou <kbd>setas</kbd> andam, <kbd>Shift</kbd> apressa, <kbd>S</kbd> pega o skate. Arraste o mouse para olhar em volta.</span><span class="dedo">Use o círculo para andar. Arraste a tela para olhar em volta.</span></p>
 <nav id="barra">
+  <button id="b-skate" aria-pressed="false">Pegar o skate</button>
   <button id="b-sozinho" aria-pressed="false">Andar até o prédio</button>
   <button id="b-camera">Vista aérea</button>
   <button id="b-som" aria-pressed="true">Som ligado</button>
 </nav>
+<div id="manobras" class="dedo" hidden><button id="b-pular">Pular</button><button id="b-remar">Remar</button></div>
+<button id="b-arco" hidden>Andar por cima do arco</button>
+<p id="aviso" role="status"></p>
+<div id="escuro"><p id="recado" role="status"></p></div>
 <div id="vara" aria-hidden="true"><div id="pino"></div></div>
 <section id="fim" hidden>
   <h2>Monjolo</h2>

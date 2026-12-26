@@ -25,6 +25,7 @@ export function criarSom() {
     trem(d) { if (vivo()) ronco.setTargetAtTime(1.3 / (1 + (d / 28) ** 2), c.currentTime, 0.2); },
     skate(d) { if (vivo()) rodas.setTargetAtTime(d > 40 ? 0 : 0.22 / (1 + (d / 5) ** 2), c.currentTime, 0.12); },
     altura(k) { if (vivo()) vento.setTargetAtTime(0.02 + k * 0.12, c.currentTime, 0.4); },
+    queda() { if (!vivo()) return; const t = c.currentTime, s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = ruido; b.type = 'bandpass'; b.Q.value = 0.7; b.frequency.setValueAtTime(300, t); b.frequency.exponentialRampToValueAtTime(1500, t + 0.9); a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(0.4, t + 0.7); a.gain.exponentialRampToValueAtTime(0.0001, t + 1.1); s.connect(b).connect(a).connect(geral); s.start(t, 0, 1.2); },
     sinos() { if (!vivo()) return; const t = c.currentTime; [[0, 72], [0.4, 76], [0.8, 79], [1.4, 84]].forEach(([d, m]) => { tom(hz(m), t + d, 0.09, 2.6, 'sine', true); tom(hz(m) * 2, t + d, 0.03, 1.4, 'sine', true); }); },
   };
 }

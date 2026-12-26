@@ -88,6 +88,7 @@ export function criarPessoa(op = {}) {
   raiz.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
 
   // dist = metros já andados; mover = 0 parado, 1 andando.
+  raiz.userData.tronco = tronco; // some na visão em primeira pessoa e carrega o skate na mochila
   raiz.userData.materiais = { jaqueta, calca, pele, cabelo };
   raiz.userData.posar = (dist, mover = 1, respiro = 0) => {
     const f = dist / PASSADA;
@@ -123,7 +124,7 @@ export function criarPessoa(op = {}) {
     vestir(dist, mover);
   };
   // Ao vivo não dá tempo de refazer a roupa a cada quadro: guarda o ciclo inteiro antes de começar.
-  raiz.userData.gravar = async (aviso, niveis = [[1, 0], [16, 1 / 3], [16, 2 / 3], [48, 1]]) => {
+  raiz.userData.gravar = async (aviso, niveis = [[1, 0], [8, 1 / 3], [12, 2 / 3], [36, 1]]) => {
     const total = niveis.reduce((a, [n]) => a + n, 0), lista = []; let feitas = 0;
     for (const [n, m] of niveis) { const l = []; for (let k = 0; k < n; k++) { feita = null; raiz.userData.posar((k / n) * PASSADA, m); l.push([gJ.userData.fotografar(), gC.userData.fotografar()]); if (++feitas % 9 === 0) { aviso(feitas / total); await new Promise((r) => setTimeout(r)); } } lista.push(l); }
     prontas = lista; aviso(1);

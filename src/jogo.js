@@ -20,7 +20,7 @@ async function iniciar() {
   const { cena, lua, janelaCasa, carros } = criarCena({ ruas: true }), pessoa = criarPessoa(); cena.add(pessoa);
   const motor = criarMotor(gl, cena, { W: 960, H: 540, samples: 4, sombra: 1024, vivo: true }), { cam, focos, fim } = motor; cam.layers.enable(2);
   await espera(); await pessoa.userData.gravar((k) => { $('carga').textContent = `Costurando a roupa… ${Math.round(k * 100)}%`; });
-  const vida = await criarVida(cena, (k) => { $('carga').textContent = `Chamando os skatistas… ${Math.round(k * 100)}%`; });
+  const vida = await criarVida(cena, (k) => { $('carga').textContent = `Chamando os skatistas… ${Math.round(k * 100)}%`; }, pessoa); const { piloto, arco } = vida;
   $('carga').textContent = 'Acendendo os postes…'; await espera();
 
   // ---- Luzes: a cada quadro vão para a placa só as que importam para o que está na tela.
@@ -69,20 +69,60 @@ async function iniciar() {
 
   // ---- Estado
   const INICIOS = { viaduto: [6.0, 131], avenida: [8.1, -46], portaria: [8.1, -98] };
-  const g = { x: 6, z: 131, r: 0, dist: 0, vel: 0, anda: 0, modo: 'inicio', sozinho: false, janela: 0, chegou: 0, t: 0 };
+  const g = { x: 6, z: 131, r: 0, dist: 0, vel: 0, anda: 0, modo: 'inicio', sozinho: false, janela: 0, chegou: 0, t: 0, skate: false };
   const orb = { yaw: 0, pitch: 0.1, dist: 5.2, solta: 0 }, aer = { yaw: 2.6, pitch: 0.5, dist: 150 };
   const camP = new THREE.Vector3(), camO = new THREE.Vector3(), teclas = new Set(), vara = { x: 0, y: 0 }; let firme = false;
   const som = criarSom();
-  const comecarEm = (onde) => { [g.x, g.z] = INICIOS[onde]; Object.assign(g, { r: 0, vel: 0, anda: 0, janela: 0, chegou: 0, sozinho: false, modo: 'seguir' }); orb.yaw = 0; orb.pitch = 0.1; orb.dist = 5.2; firme = false; pessoa.visible = true; document.body.dataset.modo = 'seguir'; botoes(); };
+  // ---- Skate: sai da mochila e volta para ela.
+  function alternarSkate(liga = !g.skate) {
+    if (liga === g.skate || (liga && (A.fase || g.modo === 'inicio' || g.modo === 'arco' || g.chegou || g.x > 9.3))) return;
+    g.skate = liga; if (liga) { piloto.montar(chao(g.x, g.z), g.r); $('dica').classList.add('some'); teclas.delete('e'); teclas.delete('d'); impulso = 0; avisar(toque ? 'O círculo dá a direção. Remar ganha velocidade por pouco tempo.' : 'Setas dão a direção, A rema e ganha velocidade, Espaço pula, S guarda o skate.'); } else g.vel = Math.min(g.vel, 1.45); botoes();
+  }
+  // A remada dá um impulso curto, que o atrito vai comendo; o pulo não muda a velocidade.
+  let impulso = 0; const remar = () => { if (!g.skate || impulso > 0 || piloto.ar >= 0) return; impulso = 0.95; g.sozinho = false; piloto.remar(); }, pular = () => { if (g.skate && piloto.pular()) { som.passo(3); $('aviso').classList.remove('ver'); } };
+  // ---- Em cima do arco: primeira pessoa, e quem sai da linha cai e recomeça.
+  const A = { l: 1, d: -1, z: 0, x: 0, v: 0, lado: 0, yaw: 0, pitch: 0, t: 0, queda: 0, y: 0, fase: '', espera: 0 }, calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pePerto = () => { if (g.modo !== 'seguir' || g.chegou || Math.abs(g.x) < 4.9) return 0; for (const d of [1, -1]) if (Math.abs(g.z - (arco.c + d * (arco.ponta + 1.4))) < 3.4) return d; return 0; };
+  let relogioAviso; const avisar = (t, s = 7) => { $('aviso').textContent = t; $('aviso').classList.add('ver'); clearTimeout(relogioAviso); relogioAviso = setTimeout(() => $('aviso').classList.remove('ver'), s * 1000); };
+  const escurecer = (texto) => { $('recado').textContent = texto; $('escuro').classList.add('ver'); }, clarear = () => $('escuro').classList.remove('ver');
+  // Na primeira pessoa o tronco não aparece, mas continua fazendo sombra.
+  const corpo = (v) => pessoa.userData.tronco.traverse((o) => { if (o.isMesh) o.material.colorWrite = o.material.depthWrite = v; });
+  const noPe = () => { Object.assign(A, { z: arco.c - A.d * arco.ponta, x: 0, v: 0, lado: 0, yaw: 0, pitch: 0, t: 0, queda: 0, y: 0, fase: 'anda' }); g.dist = 0; g.vel = g.anda = 0; firme = false; };
+  function subirNoArco() { const p = pePerto(); if (!p || A.fase) return; alternarSkate(false); g.sozinho = false; Object.assign(A, { l: Math.sign(g.x), d: -p, fase: 'sobe', espera: 0.45 }); escurecer(''); botoes(); }
+  function sairDoArco(texto = '') { if (A.fase !== 'anda') return; A.fase = 'desce'; A.espera = texto ? 1.3 : 0.45; escurecer(texto); }
+  function fimDoArco() { Object.assign(A, { fase: '' }); arco.ocupado = 0; pessoa.matrixAutoUpdate = true; corpo(true); $('aviso').classList.remove('ver'); }
+  function passoArco(dt) {
+    A.espera -= dt; const a = arco;
+    if (A.fase === 'sobe' && A.espera <= 0) { noPe(); a.ocupado = A.l; modoCam('arco'); pessoa.matrixAutoUpdate = false; corpo(false); clarear(); avisar(toque ? 'Empurre o círculo para a frente e corrija de lado. Se sair da linha, você cai.' : 'W anda, A e D corrigem o equilíbrio. Se sair da linha, você cai.'); return; }
+    if (A.fase === 'desce' && A.espera <= 0) { const f = A.z > a.c ? 1 : -1; fimDoArco(); Object.assign(g, { x: A.l * 6.4, z: a.c + f * (a.ponta + 5.4), r: f > 0 ? 0 : 0, vel: 0, anda: 0 }); orb.yaw = 0; orb.pitch = 0.1; modoCam('seguir'); firme = false; clarear(); return; }
+    if (A.fase === 'caiu' && A.espera <= 0) { noPe(); clarear(); return; }
+    if (g.modo !== 'arco') return;
+    if (A.fase === 'anda') {
+      const m = (k) => (teclas.has(k) ? 1 : 0), corre = teclas.has('r'), quer = limitar(m('f') - m('t') - vara.y, -1, 1), lat = limitar(m('d') - m('e') + vara.x, -1, 1); A.t += dt;
+      A.v += ((quer > 0 ? quer * (corre ? 1.7 : 1.05) : quer * 0.6) - A.v) * Math.min(1, dt * 5); const r = Math.abs(A.v);
+      // O corpo balança sozinho, e quanto mais longe do meio, mais puxa para fora.
+      const vento = (Math.sin(A.t * 1.13 + 0.6) + 0.7 * Math.sin(A.t * 2.07 + 2) + 0.5 * Math.sin(A.t * 0.61)) * 0.062 * limitar(A.t / 2.5), alvoL = lat * 0.42 + (vento + A.x * 0.42) * limitar(0.12 + r * 0.95, 0, 1.5);
+      A.lado += (alvoL - A.lado) * Math.min(1, dt * 6); A.x += A.lado * dt; A.z += A.d * A.v * dt; g.dist += A.v * dt; g.vel = r; g.anda = limitar(r / 0.9);
+      if (Math.abs(A.x) > a.meia) { Object.assign(A, { fase: 'cai', queda: 0, y: 0 }); $('aviso').classList.remove('ver'); som.queda(); }
+      else if (Math.abs(A.z - a.c) > a.ponta + 0.05) { const passou = (A.z - a.c) * A.d > 0; A.z = a.c + Math.sign(A.z - a.c) * (a.ponta + 0.04); if (passou || A.v < 0) sairDoArco(passou ? 'Você atravessou o arco.' : ''); }
+    } else if (A.fase === 'cai') { // a tela apaga antes do chão
+      A.queda += dt; A.y = -4.9 * A.queda ** 2; A.x += Math.sign(A.x) * 1.1 * dt; if (A.queda > 0.5) escurecer('Você caiu do arco. Começando de novo…'); if (A.queda > 0.95) { A.fase = 'caiu'; A.espera = 1.5; }
+    }
+    const h = A.d < 0 ? 0 : Math.PI, incl = a.rampa(A.z) * A.d; g.x = A.l * a.x - A.d * A.x; g.z = A.z; g.r = h;
+    pessoa.position.set(g.x, a.y(A.z) + A.y, g.z); pessoa.userData.posar(g.dist, g.anda, g.t); INCL.identity(); INCL.elements[9] = -incl; pessoa.matrix.makeRotationY(h).setPosition(pessoa.position).multiply(INCL); pessoa.matrixWorldNeedsUpdate = true;
+  }
+  const INCL = new THREE.Matrix4();
+  const comecarEm = (onde) => { fimDoArco(); clarear(); g.skate = false; [g.x, g.z] = INICIOS[onde]; Object.assign(g, { r: 0, vel: 0, anda: 0, janela: 0, chegou: 0, sozinho: false, modo: 'seguir' }); orb.yaw = 0; orb.pitch = 0.1; orb.dist = 5.2; firme = false; pessoa.visible = true; document.body.dataset.modo = 'seguir'; botoes(); };
   const modoCam = (m) => { g.modo = m; document.body.dataset.modo = m; firme = m === 'aerea' && g.chegou ? firme : false; botoes(); };
-  function botoes() { $('b-camera').textContent = g.modo === 'aerea' ? 'Ver de perto' : 'Vista aérea'; $('b-camera').hidden = !!g.chegou; $('b-sozinho').textContent = g.sozinho ? 'Assumir o controle' : 'Andar até o prédio'; $('b-sozinho').setAttribute('aria-pressed', g.sozinho); $('b-sozinho').hidden = !!g.chegou; $('fim').hidden = g.modo !== 'aerea' || !g.chegou; }
+  function botoes() { $('b-skate').textContent = g.skate ? 'Guardar o skate' : 'Pegar o skate'; $('b-skate').setAttribute('aria-pressed', g.skate); $('b-skate').hidden = !!g.chegou; $('manobras').hidden = !g.skate || !!g.chegou; const conv = g.modo === 'arco' ? 'Descer do arco' : 'Andar por cima do arco'; $('b-arco').innerHTML = toque ? conv : `${conv} <kbd>E</kbd>`; $('b-camera').textContent = g.modo === 'aerea' ? 'Ver de perto' : 'Vista aérea'; $('b-camera').hidden = !!g.chegou; $('b-sozinho').textContent = g.sozinho ? 'Assumir o controle' : 'Andar até o prédio'; $('b-sozinho').setAttribute('aria-pressed', g.sozinho); $('b-sozinho').hidden = !!g.chegou; $('fim').hidden = g.modo !== 'aerea' || !g.chegou; }
 
   // ---- Controles
-  const MAPA = { KeyW: 'f', ArrowUp: 'f', KeyS: 't', ArrowDown: 't', KeyA: 'e', ArrowLeft: 'e', KeyD: 'd', ArrowRight: 'd', ShiftLeft: 'r', ShiftRight: 'r' };
+  const MAPA = { KeyW: 'f', ArrowUp: 'f', ArrowDown: 't', KeyA: 'e', ArrowLeft: 'e', KeyD: 'd', ArrowRight: 'd', ShiftLeft: 'r', ShiftRight: 'r' };
   addEventListener('keydown', (e) => {
     if (g.modo === 'inicio' || e.metaKey || e.ctrlKey) return;
+    if (g.skate) { if (e.code === 'KeyA') { if (!e.repeat) remar(); return; } if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) pular(); return; } if (e.code === 'KeyD') return; } // no skate a direção fica nas setas
     const k = MAPA[e.code]; if (k) { teclas.add(k); if (k !== 'r') { g.sozinho = false; botoes(); $('dica').classList.add('some'); } e.preventDefault(); return; }
-    if (e.repeat) return; if (e.code === 'KeyC') $('b-camera').click(); if (e.code === 'KeyP') $('b-sozinho').click(); if (e.code === 'KeyM') $('b-som').click();
+    if (e.repeat) return; if (e.code === 'KeyS') alternarSkate(); if (e.code === 'KeyE' && !$('b-arco').hidden) $('b-arco').click(); if (e.code === 'KeyC' && g.modo !== 'arco') $('b-camera').click(); if (e.code === 'KeyP' && g.modo !== 'arco') $('b-sozinho').click(); if (e.code === 'KeyM') $('b-som').click();
   });
   addEventListener('keyup', (e) => teclas.delete(MAPA[e.code])); addEventListener('blur', () => teclas.clear());
   const dedos = new Map(); let pinca = 0;
@@ -90,6 +130,7 @@ async function iniciar() {
   tela.addEventListener('pointermove', (e) => {
     const a = dedos.get(e.pointerId); if (!a || g.modo === 'inicio') return; const dx = e.clientX - a[0], dy = e.clientY - a[1]; dedos.set(e.pointerId, [e.clientX, e.clientY]);
     if (dedos.size > 1) { const [p, q] = [...dedos.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (pinca) zoom(pinca / d); pinca = d; return; }
+    if (g.modo === 'arco') { A.yaw = limitar(A.yaw - dx * 0.004, -1.5, 1.5); A.pitch = limitar(A.pitch - dy * 0.004, -0.35, 1.15); return; }
     if (g.modo === 'aerea') { aer.yaw -= dx * 0.005; aer.pitch = limitar(aer.pitch + dy * 0.004, 0.12, 1.35); } else { orb.yaw -= dx * 0.005; orb.pitch = limitar(orb.pitch + dy * 0.004, -0.32, 1.1); orb.solta = 2.5; }
   });
   for (const n of ['pointerup', 'pointercancel']) tela.addEventListener(n, (e) => { dedos.delete(e.pointerId); pinca = 0; });
@@ -100,6 +141,8 @@ async function iniciar() {
   for (const n of ['pointerup', 'pointercancel']) base.addEventListener(n, () => { vara.x = vara.y = 0; pino.style.transform = ''; });
   $('b-camera').onclick = () => modoCam(g.modo === 'aerea' ? 'seguir' : 'aerea');
   $('b-sozinho').onclick = () => { g.sozinho = !g.sozinho; if (g.sozinho) $('dica').classList.add('some'); botoes(); };
+  $('b-remar').addEventListener('pointerdown', remar); $('b-pular').addEventListener('pointerdown', pular);
+  $('b-skate').onclick = () => alternarSkate(); $('b-arco').onclick = () => (g.modo === 'arco' ? sairDoArco() : subirNoArco()); $('b-arco').addEventListener('click', () => $('b-arco').blur());
   $('b-som').onclick = () => { const on = som.alternar(); $('b-som').textContent = on ? 'Som ligado' : 'Som desligado'; $('b-som').setAttribute('aria-pressed', on); };
   for (const b of document.querySelectorAll('[data-inicio]')) b.onclick = () => { comecarEm(b.dataset.inicio); som.ligar(); $('dica').classList.remove('some'); b.blur(); };
   for (const b of document.querySelectorAll('#barra button')) b.addEventListener('click', () => b.blur());
@@ -126,6 +169,10 @@ async function iniciar() {
   let distR = 5.2;
   function camera(dt) {
     let alvoP, alvoO, fov = 50, rapidez = 9;
+    if (g.modo === 'arco') { // olhos da pessoa, voltados para os próprios pés
+      if (!dedos.size) A.yaw *= Math.exp(-dt * 0.8); const h = (A.d < 0 ? 0 : Math.PI) + A.yaw, s = Math.sin(h), c = Math.cos(h), rec = -0.32, bal = calmo ? 0 : Math.cos((g.dist / PASSADA - 0.3) * Math.PI * 4) * 0.018 * g.anda, y = arco.y(A.z) + A.y + 1.62 + bal, q = A.pitch - 1.1 + Math.atan(arco.rampa(A.z) * A.d) * 0.22;
+      cam.position.set(g.x + s * rec, y, g.z + c * rec); cam.fov = innerWidth < innerHeight ? 84 : 76; cam.updateProjectionMatrix(); cam.rotation.set(q, h, calmo ? 0 : -(A.x * 0.22 + A.lado * 0.3) - Math.sign(A.x) * A.queda * 0.9, 'YXZ'); cam.updateMatrixWorld(); camP.copy(cam.position); firme = false; return;
+    }
     if (g.chegou && g.chegou < 13.5) { // chegada: a mesma subida do vídeo
       const k = limitar((g.chegou - 0.4) / 12.6), m = k * k * (3 - 2 * k); alvoP = subida.getPoint(m); alvoO = alvo.getPoint(m); rapidez = mix(1.6, 9, suave(0, 3, g.chegou)); if (g.modo !== 'aerea') modoCam('aerea');
       const v = alvoP.clone().sub(CENTRO); aer.dist = v.length(); aer.yaw = Math.atan2(v.x, v.z); aer.pitch = Math.asin(v.y / aer.dist); aer.centro = alvoO.clone(); aer.volta = 0;
@@ -133,7 +180,7 @@ async function iniciar() {
       if (g.chegou && !dedos.size) aer.yaw += dt * 0.02; aer.volta = Math.min(1, (aer.volta ?? 1) + dt / 5); const c = aer.centro ? aer.centro.clone().lerp(CENTRO, suave(0, 1, aer.volta)) : CENTRO;
       alvoP = CENTRO.clone().addScaledVector(dirDe(aer.yaw, aer.pitch), aer.dist); alvoO = c; rapidez = g.chegou ? 8 : 2.6;
     } else {
-      orb.solta -= dt; if (g.vel > 0.3 && orb.solta < 0 && !dedos.size) orb.yaw += giro(orb.yaw, g.r) * Math.min(1, dt * 1.1) * (Math.abs(giro(orb.yaw, g.r)) < 2.2 ? 1 : 0);
+      orb.solta -= dt; if (g.vel > 0.3 && orb.solta < 0 && !dedos.size) orb.yaw += giro(orb.yaw, g.r) * Math.min(1, dt * (g.skate ? 1.9 : 1.1)) * (Math.abs(giro(orb.yaw, g.r)) < 2.2 ? 1 : 0);
       const o = new THREE.Vector3(g.x, chao(g.x, g.z) + 1.55, g.z), lado = new THREE.Vector3(Math.cos(orb.yaw), 0, -Math.sin(orb.yaw)), d = dirDe(orb.yaw, orb.pitch); o.addScaledVector(lado, -0.55 * limitar(orb.dist / 5));
       let L = 0.8; for (; L < orb.dist; L += 0.2) { const q = o.clone().addScaledVector(d, L + 0.2); if (!caibo(q.x, q.y, q.z)) break; } L = Math.min(L, orb.dist); distR += (L - distR) * Math.min(1, dt * (L < distR ? 14 : 2.5));
       alvoP = o.clone().addScaledVector(d, distR); alvoO = o.clone().addScaledVector(d, -4); alvoO.y += 0.35; rapidez = 12;
@@ -143,24 +190,36 @@ async function iniciar() {
   }
   const CENTRO = new THREE.Vector3(38, 40, -108);
 
-  let ultFase = 0;
+  let ultFase = 0, remando = 0, noAr = false;
   function passo(dt) {
     g.t += dt;
-    if (g.modo !== 'inicio' && !g.chegou) {
+    if (A.fase) passoArco(dt);
+    if (g.modo !== 'inicio' && g.modo !== 'arco' && A.fase !== 'sobe' && !g.chegou) {
       let fx = 0, fz = 0, forca = 0; const corre = teclas.has('r');
       if (g.sozinho) { const [x, z] = rumo(); fx = x - g.x; fz = z - g.z; const m = Math.hypot(fx, fz); fx /= m; fz /= m; forca = 1; }
       else {
         let a = (teclas.has('d') ? 1 : 0) - (teclas.has('e') ? 1 : 0) + vara.x, b = (teclas.has('f') ? 1 : 0) - (teclas.has('t') ? 1 : 0) - vara.y; const m = Math.hypot(a, b);
         if (m > 0.12) { a /= m; b /= m; forca = Math.min(1, m); const y = g.modo === 'aerea' ? aer.yaw : orb.yaw; fx = a * Math.cos(y) - b * Math.sin(y); fz = -a * Math.sin(y) - b * Math.cos(y); }
       }
+      if (g.skate) { // acelera devagar, desliza sem remar e só vira em curva; pedir para trás freia
+        const quer = Math.atan2(-fx, -fz), dif = forca ? giro(g.r, quer) : 0, volta = Math.abs(dif) > 2.3 && g.vel > 0.6; remando = forca && !volta ? 1 : 0;
+        g.vel += ((remando ? forca * 3.4 : 0) - g.vel) * Math.min(1, dt * (volta ? 2.6 : remando && g.vel < 3.4 ? 0.9 : 0.35));
+        if (impulso > 0) { impulso -= dt; if (impulso < 0.75 && impulso > 0.2) g.vel = Math.min(7.5, g.vel + 5.5 * dt); } if (forca && !volta) g.r += limitar(dif, -1, 1) * Math.min(1, dt * 2.6);
+        const ax = g.x, az = g.z, n = Math.ceil((g.vel * dt) / 0.12); for (let i = 0; i < n; i++) mover(g, (-Math.sin(g.r) * g.vel * dt) / n, (-Math.cos(g.r) * g.vel * dt) / n);
+        const real = Math.hypot(g.x - ax, g.z - az); if (real < g.vel * dt * 0.8) g.vel = mix(g.vel, real / dt, Math.min(1, dt * 7)); g.anda = 0; if (g.x > 9.3 || (g.sozinho && g.z < -103)) alternarSkate(false);
+      } else {
       const alvoV = forca * (corre || vara.y ** 2 + vara.x ** 2 > 0.95 ? 2.7 : 1.45); g.vel += (alvoV - g.vel) * Math.min(1, dt * 7); if (forca) g.r += giro(g.r, Math.atan2(-fx, -fz)) * Math.min(1, dt * 9);
       const ax = g.x, az = g.z; if (g.vel > 0.02) mover(g, -Math.sin(g.r) * g.vel * dt, -Math.cos(g.r) * g.vel * dt);
       const real = Math.hypot(g.x - ax, g.z - az); g.dist += real; g.anda += (limitar(real / dt / 1.2) - g.anda) * Math.min(1, dt * 9);
+      }
       if (g.x > 17.2) { g.chegou = 0.001; pessoa.visible = false; g.sozinho = false; som.sinos(); botoes(); }
     } else if (g.chegou) { g.chegou += dt; const antes = g.janela; g.janela = suave(9.6, 10.1, g.chegou); if (!antes && g.janela) som.sinos(); }
-    const fase = Math.floor((g.dist / PASSADA) * 2); if (fase !== ultFase) { ultFase = fase; if (g.anda > 0.2 && !g.chegou) som.passo(g.vel); }
-    pessoa.position.set(g.x, chao(g.x, g.z), g.z); pessoa.rotation.y = g.r; if (pessoa.visible) pessoa.userData.posar(g.dist, g.anda, g.t);
-    som.skate(vida.passo(dt, g.t, g, camP, camP.y > 45)); transito(dt); const tr = (g.t % 48) * 13 - 260; cena.userData.composicao.position.x = tr; som.trem(Math.hypot(tr + 33 - camP.x, 62 - camP.z, camP.y + 6));
+    const fase = Math.floor((g.dist / PASSADA) * 2); if (fase !== ultFase) { ultFase = fase; if (g.anda > 0.2 && !g.chegou && A.fase !== 'cai') som.passo(g.vel); }
+    if (g.modo !== 'arco') { const y = chao(g.x, g.z); pessoa.position.set(g.x, y, g.z); pessoa.rotation.y = g.r; pessoa.visible = !g.skate && !g.chegou; if (pessoa.visible) pessoa.userData.posar(g.dist, g.anda, g.t); if (g.skate) piloto.passo(dt, { x: g.x, y: y + 0.01, z: g.z, h: g.r, v: g.vel, forca: remando, incl: g.z < 0 ? Math.cos(g.r) * 0.045 : 0 }); }
+    if (g.skate) { const voa = piloto.alto > 0; if (noAr && !voa) som.passo(3); noAr = voa; }
+    piloto.g.visible = g.skate && !g.chegou;
+    const conv = g.modo === 'arco' ? A.fase === 'anda' : !A.fase && !!pePerto(); if (conv === $('b-arco').hidden) { $('b-arco').hidden = !conv; if (conv) botoes(); }
+    som.skate(Math.min(vida.passo(dt, g.t, g, camP, camP.y > 45), g.skate && g.vel > 0.25 && !piloto.alto ? 1 + 9 / g.vel : 1e9)); transito(dt); const tr = (g.t % 48) * 13 - 260; cena.userData.composicao.position.x = tr; som.trem(Math.hypot(tr + 33 - camP.x, 62 - camP.z, camP.y + 6));
     const alto = camP.y > 28; cena.userData.fluxo.visible = alto; cena.userData.fluxo.material.uniforms.tempo.value = g.t; som.altura(limitar((camP.y - 10) / 80));
     janelaCasa.acender(g.janela);
   }
@@ -171,10 +230,10 @@ async function iniciar() {
   addEventListener('resize', ajustar); ajustar();
   let antes = performance.now();
   function desenhar(dt) {
-    passo(dt); camera(dt); sombras(pessoa.position); const frente = cam.getWorldDirection(new THREE.Vector3()), alto = suave(15, 60, cam.position.y);
+    passo(dt); camera(dt); sombras(g.modo === 'arco' ? new THREE.Vector3(g.x, 0.2, g.z) : pessoa.position); const frente = cam.getWorldDirection(new THREE.Vector3()), alto = suave(15, 60, cam.position.y);
     escolherLuzes(alto > 0.5 ? new THREE.Vector3(20, 0, -70) : pessoa.position, frente, alto > 0.5 ? 44 : 24);
     cena.userData.ceu.position.copy(cam.position); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
-    const perto = g.chegou ? 1 : 0; gl.toneMappingExposure = 1.2 * mix(1 - 0.18 * suave(-85, -105, g.z) * (1 - alto), 1.3, alto);
+    const perto = g.chegou ? 1 : 0; gl.toneMappingExposure = 1.2 * mix(1 - 0.18 * suave(-85, -105, g.z) * (1 - alto), 1.3, alto) * (g.modo === 'arco' ? 1.7 : 1);
     motor.limpar(); motor.passada(cam.position.z < 0 || (g.modo === 'aerea') ? PLANO_SUBIDA : PLANO_VIADUTO, 1, 0, mix(1 - 0.35 * suave(-85, -105, g.z), 0.55, Math.max(alto, perto * 0.5))); fim.uniforms.q.value = Math.floor(g.t * 30) % 97; motor.comp.render();
   }
   function laco(agora) {
@@ -190,6 +249,6 @@ async function iniciar() {
   let lento = 0, calma = 0, baixou = 0;
   gl.setRenderTarget(motor.rts.quadroRT); await gl.compileAsync(cena, cam); gl.setRenderTarget(null);
   g.x = 6; g.z = 131; orb.yaw = -0.12; botoes(); if (location.hash === '#painel') $('painel').hidden = false;
-  desenhar(0.016); window.jogo = { gl, motor, cena, focos, postes, ajustar, por: (e) => { escala = e; ajustar(); },  g, orb, aer, desenhar, comecarEm, modoCam, teclas, livre, frota, vida, cam }; $('carga').hidden = true; $('inicios').hidden = false; $('inicio').classList.add('pronto'); requestAnimationFrame(laco);
+  desenhar(0.016); window.jogo = { gl, motor, cena, focos, postes, ajustar, por: (e) => { escala = e; ajustar(); },  g, orb, aer, desenhar, comecarEm, modoCam, teclas, livre, frota, vida, cam, A, piloto, alternarSkate, subirNoArco }; $('carga').hidden = true; $('inicios').hidden = false; $('inicio').classList.add('pronto'); requestAnimationFrame(laco);
 }
 iniciar().catch((e) => { console.error(e); $('carga').textContent = 'Este navegador não conseguiu abrir a cena 3D. Tente no Chrome, Edge ou Safari atualizado, com aceleração gráfica ligada.'; });

@@ -37,3 +37,16 @@ Rua Itambé (`src/ruas.js`). O site fica no Netlify; para atualizar, envie `said
 `src/vizinhos.js` monta os prédios reais em volta do Monjolo, da esquina da Sapucaí até a Avenida Francisco Sales.
 As plantas foram medidas na foto de satélite e as fachadas seguem o Street View de dezembro de 2022.
 As alturas, o miolo das quadras e tudo depois da Francisco Sales são aproximados.
+
+### Controles da versão interativa
+
+| Tecla | A pé | De skate |
+|---|---|---|
+| Setas | andam | dão a direção |
+| W, A, D | andam | W segue em frente; A dá uma remada (impulso curto); D não faz nada |
+| S | tira o skate da mochila | guarda o skate |
+| Espaço | não faz nada | pula |
+| E | sobe no arco, quando estiver perto de uma das pontas | a mesma coisa |
+
+Em cima do arco a visão é em primeira pessoa: W anda, A e D corrigem o equilíbrio, e quem sai da linha cai e recomeça no pé do arco.
+No celular, os mesmos comandos aparecem como botões.
