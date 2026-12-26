@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { sorteio, suave, mix, VIADUTO as V, alturaRua, alturaChao, novaLuz, fosco, iluminar, copias, textura, MOLHADO, GASTO, RUIDO, molhados, obstaculos, blocos } from './base.js';
 import { ruas, TAB } from './ruas.js';
+import { vizinhos, VIZ, BOCA } from './vizinhos.js';
 
 const QUENTE = [1.0, 0.66, 0.33], RUA = [1.0, 0.78, 0.52];
 export const TORRES = [
@@ -29,6 +30,7 @@ export function criarCena(op = {}) {
   const janelaCasa = torres(cena, halos);
   cidade(cena, halos); condominio(cena, halos); arvores(cena);
   if (comRuas) ruas(cena, halos, { faixa, calcada, asfalto, caixa, pecasCarro, matPredio, ruido });
+  if (comRuas) vizinhos(cena, halos, { faixa, caixa, rampa, pecasCarro, matPredio, matJanela, ruido, obstaculo: (o) => obstaculos.push(o) });
   const carros = criarCarros(cena);
   cena.add(brilhos(halos));
   const composicao = trem(cena), fluxo = transito(cena);
@@ -110,7 +112,7 @@ const RUAS = `
   { vec2 g=vec2(mod(Pw.x-5.+51.,102.)-51.,mod(Pw.z-3.+47.5,95.)-47.5); float bx=abs(g.x),bz=abs(g.y);
     if(abs(Pw.z-3.)<20.) bz=60.; if(abs(Pw.x-5.)<20.) bx=60.;
     float vale=step(24.,Pw.z)*step(Pw.z,113.), parque=step(10.,Pw.x)*step(243.,Pw.z)*step(Pw.z,440.), casa=step(9.,Pw.x)*step(Pw.x,86.)*step(-150.,Pw.z)*step(Pw.z,-58.);
-    float vazio=max(max(vale,parque),casa), d=min(bx,bz)+vazio*60.;
+    float vazio=min(1.,max(max(vale,parque),casa)), d=min(bx,bz)+vazio*60.;
     float nq=rf(Pw.xz*.13), nf=rn(Pw.xz*1.7);
     vec3 quintal=mix(vec3(.035,.05,.022),vec3(.10,.082,.062),smoothstep(.42,.6,nq))*(.7+.6*nf);
     vec3 cor=mix(vec3(.052,.052,.058)*(.8+.4*nf),vec3(.17,.16,.145),smoothstep(4.3,4.5,d)); cor=mix(cor,quintal,smoothstep(6.6,6.9,d));
@@ -126,7 +128,7 @@ function terreno(cena) {
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, alturaChao(p.getZ(i)) - 0.12);
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, fosco('#ffffff', 1, {}, RUAS)); m.receiveShadow = true; cena.add(m);
+  const m = new THREE.Mesh(g, fosco('#ffffff', 1, {}, comRuas ? RUAS.replace('casa=', 'casa=step(-276.,Pw.z)*step(Pw.z,-36.)*step(-128.,Pw.x)*step(Pw.x,120.)+') : RUAS)); m.receiveShadow = true; cena.add(m);
   // Pátio ferroviário sob os arcos.
   cena.add(caixa(900, 0.1, 78, fosco('#4a3f38', 1), 0, -8.02, 72));
   const tr = [], dorm = [];
@@ -231,7 +233,7 @@ function avenida(cena, halos) {
   // Muros baixos dos lotes vizinhos.
   const ms = [];
   for (let z = -14; z > -320; z -= 4) for (const l of [-1, 1]) {
-    if (l > 0 && z < -60 && z > -146) continue; if (comRuas && z > -40) continue;
+    if (l > 0 && z < -60 && z > -146) continue; if (comRuas && z > -276) continue;
     ms.push({ p: [l * 9.85, alturaRua(z) + 0.9, z], s: [0.25, 2.2, 4.05] });
   }
   const cubo = new THREE.BoxGeometry(1, 1, 1); cena.add(copias(cubo, muro, ms));
@@ -437,6 +439,7 @@ function palmeiras(cena) {
   const nivel = (x, z) => alturaRua(z) + (x > 15.4 ? NIVEL : 0.2 + subidaRampa(x));
   for (const [x, z] of [[12.6, -99.5], [13.1, -100.4], [12.2, -100.9], [13.4, -98.7], [13.2, -94.6], [12.5, -95.4], [13.7, -95.6], [17.5, -97], [18.4, -100], [17.2, -91], [13.2, -90], [18, -128], [17.4, -134]]) palma(x, z, 3.6 + R() * 2.2, 2.3 + R() * 0.5, 13, nivel(x, z));
   for (const [x, z] of [[11.6, -92.2], [11.4, -116.4], [11.8, -87.5]]) palma(x, z, 0.5, 1.5, 22, nivel(x, z)); // cicas e agaves baixas
+  if (comRuas) for (const [x, z, h] of [[-13.6, -111, 11], [-14.6, -115, 12.5], [-13.4, -118.4, 10], [14.6, -230, 6], [15.6, -231.4, 7], [14.4, -232.6, 5.4], [12.8, -187, 6]]) palma(x, z, h, 2.7, 15, alturaRua(z) + 0.6);
   const m = iluminar(new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.6 }));
   const esc = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.4 }), f = copias(g, m, folhas, true, (o) => { o.customDepthMaterial = esc; });
   cena.add(f, copias(new THREE.CylinderGeometry(0.8, 1.1, 1, 10), fosco('#7d7466', 0.95), tron));
@@ -453,7 +456,7 @@ function pecasCarro() {
 function estacionados(cena) {
   const R = sorteio(90), cores = ['#c9ccd0', '#8b9096', '#e4e4e0', '#3a3d43', '#7d1f22', '#55606b', '#a9b0a4'].map((c) => new THREE.Color(c)), l = [], rodas = [], lant = [];
   for (const s of [-1, 1]) for (let z = -92; z > -300; z -= 5.6) {
-    if (R() < 0.22 || (s > 0 && z < -100 && z > -122)) continue; // rampa livre
+    if (R() < 0.22 || (s > 0 && z < -100 && z > -122) || (comRuas && BOCA(s, z))) continue; // rampa livre
     const x = s * 5.55; for (const d of [-1.25, 0, 1.25]) obstaculos.push({ x, z: z + d, r: 0.95 });
     const y = alturaRua(z) + 0.02, r = [0.045, 0, 0]; l.push({ p: [x, y, z], r, c: cores[Math.floor(R() * cores.length)] });
     for (const dx of [-0.78, 0.78]) { for (const dz of [-1.28, 1.28]) rodas.push({ p: [x + dx, y + 0.32 - dz * 0.045, z + dz] }); lant.push({ p: [x + dx * 0.85, y + 0.62, z + 2.12], s: [0.3, 0.14, 0.05] }); }
@@ -506,7 +509,7 @@ function cidade(cena, halos) {
     if (rua) continue;
     const x = gx + (R() - 0.5) * 3, z = gz + (R() - 0.5) * 3, w = 11 + R() * 4.5, d = 12 + R() * 5;
     if (!livre(x, z, w, d) || (x > 0 && x < 92 && z > -70 && z < 30)) continue;
-    if (comRuas && TAB(x, z)) continue;
+    if (comRuas && (TAB(x, z) || VIZ(x, z))) continue;
     const centro = suave(270, 460, z) * (x < 330 ? 1 : 0.6), y = alt(z);
     if (R() < 0.1 + centro * 0.8 && !(x > -70 && x < 190 && z < 30 && z > -330)) { // nada alto disputando com as torres
  predio(x, z, w + 1, centro > 0.3 ? 22 + R() * R() * 85 : z > 110 ? 10 + R() * 14 : 12 + R() * R() * 44, d + 1); continue; }
@@ -517,7 +520,7 @@ function cidade(cena, halos) {
   }
   // Postes das quadras: mesma grade do chão (RUAS).
   const hs = (a, b) => { const v = Math.sin(1) * 0; let x3 = (a * 0.1031) % 1, y3 = (b * 0.1031) % 1; x3 = x3 < 0 ? x3 + 1 : x3; y3 = y3 < 0 ? y3 + 1 : y3; let z3 = x3; const dd = x3 * (y3 + 33.33) + y3 * (z3 + 33.33) + z3 * (x3 + 33.33); x3 += dd; y3 += dd; z3 += dd; return ((x3 + y3) * z3) % 1 + v; };
-  const luzRua = (x, z, r) => { if (livre(x, z, 0, 0) && Math.abs(z - 3) > 14) halos.push({ p: [x, alt(z) + 7.5, z], c: r < 0.7 ? RUA : [0.85, 0.92, 1], t: 2.4, f: 0.36 }); };
+  const luzRua = (x, z, r) => { if (!(comRuas && VIZ(x, z)) && livre(x, z, 0, 0) && Math.abs(z - 3) > 14) halos.push({ p: [x, alt(z) + 7.5, z], c: r < 0.7 ? RUA : [0.85, 0.92, 1], t: 2.4, f: 0.36 }); };
   for (let i = -10; i <= 10; i++) for (let m = -46; m <= 46; m++) { const x = 5 + i * QX, z = (m + 0.5) * PZ, id = m + i * 7; if (i) luzRua(x + (((id % 2) + 2) % 2 < 1 ? 3.8 : -3.8), z, hs(id, 3)); }
   for (let j = -11; j <= 11; j++) for (let m = -43; m <= 43; m++) { const z = 3 + j * QZ, x = (m + 0.5) * PX, id = m + j * 7; if (j) luzRua(x, z + (((id % 2) + 2) % 2 < 1 ? 3.8 : -3.8), hs(id, 8)); }
   // Mar de luzes subindo os morros ao longe.
@@ -528,7 +531,7 @@ function cidade(cena, halos) {
   // Pátio da ferrovia: poucos mastros altos.
   for (const x of [-210, -120, -48, 44, 105, 180, 270]) for (const z of [51, 91]) halos.push({ p: [x + z * 0.2, 4, z], c: [1, 0.75, 0.45], t: 2.6, f: 0.4, chao: 1, yc: -7.8 });
   // Vizinhos reconhecíveis na foto: prédio de esquina à esquerda e o bloco baixo à direita.
-  if (!comRuas) { predio(-24, -26, 22, 21, 26); predio(-52, -20, 26, 26, 20); } predio(-36, -216, 15, 46, 15); predio(-84, -128, 15, 30, 14); if (!comRuas) predio(26, -24, 26, 12, 24); else predio(62, -26, 22, 24, 20); predio(27, -48, 22, 8, 18);
+  if (!comRuas) { predio(-24, -26, 22, 21, 26); predio(-52, -20, 26, 26, 20); } if (!comRuas) { predio(-36, -216, 15, 46, 15); predio(-84, -128, 15, 30, 14); } if (!comRuas) predio(26, -24, 26, 12, 24); else predio(62, -26, 22, 24, 20); if (!comRuas) predio(27, -48, 22, 8, 18);
   const piram = new THREE.CylinderGeometry(0.12, 1, 1, 4); piram.rotateY(Math.PI / 4);
   const mat = matPredio();
   cena.add(copias(cubo, mat, pred), copias(cubo, mat, casas), copias(cubo, fosco('#ffffff', 0.95), lajes), copias(piram, fosco('#ffffff', 0.95), telh), copias(cubo, fosco('#6f6a66', 0.9), galp));
@@ -558,7 +561,7 @@ function geoTronco() {
 }
 function arvores(cena) {
   const R = sorteio(31), copa = [], tronco = [], verde = new THREE.Color();
-  const arv = (x, z, h, r, n) => {
+  const arv = (x, z, h, r, n, flor = 0) => {
     const y = alturaChao(z) + (z < 0 ? 0.1 : 0);
     tronco.push({ p: [x, y + h * 0.36, z], s: [0.14 + r * 0.035, h * 0.72, 0.14 + r * 0.035], r: [(R() - 0.5) * 0.12, x * 7 + z, (R() - 0.5) * 0.12] });
     if (Math.abs(x) < 10 && h > 3) obstaculos.push({ x, z, r: 0.3 });
@@ -567,11 +570,11 @@ function arvores(cena) {
     for (let i = 0; i < n; i++) {
       const l = lob[i % 6], u = R() * 2 - 1, a = R() * 6.283, q = Math.sqrt(1 - u * u), k = l[3] * (0.8 + R() * 0.28);
       const d = [Math.cos(a) * q, u, Math.sin(a) * q], s = (n > 200 ? 0.6 : 1.5) * (0.8 + R() * 0.7) * (r / 3.6);
-      copa.push({ p: [x + l[0] + d[0] * k, y + h + l[1] + d[1] * k * 0.8, z + l[2] + d[2] * k], s: [s, s, s], r: [R() * 6, R() * 6, R() * 6], c: verde.clone().setRGB(0.34 * tom, 0.38 * tom, 0.27 * tom), n: [d[0], d[1] * 0.8 + 0.25, d[2]] });
+      copa.push({ p: [x + l[0] + d[0] * k, y + h + l[1] + d[1] * k * 0.8, z + l[2] + d[2] * k], s: [s, s, s], r: [R() * 6, R() * 6, R() * 6], c: flor && R() < flor ? verde.clone().setRGB(0.42 * tom, 0.2 * tom, 0.5 * tom) : verde.clone().setRGB(0.34 * tom, 0.38 * tom, 0.27 * tom), n: [d[0], d[1] * 0.8 + 0.25, d[2]] });
     }
   };
   for (let z = -16; z > -300; z -= 11.5) for (const l of [-1, 1]) {
-    if (l > 0 && z < -62 && z > -122) continue;
+    if (l > 0 && z < -62 && z > -122) continue; if (comRuas && BOCA(l, z)) continue;
     arv(l * (9.1 + R() * 0.3), z + (R() - 0.5) * 3, 6.4 + R() * 1.8, 3.2 + R() * 0.9, 900);
   }
   const N = NIVEL;
@@ -585,7 +588,11 @@ function arvores(cena) {
   for (let i = 0; i < 34; i++) { const z = -115.4 - R() * 6.5, x = 10.3 + R() * 4; arv(x, z, 0.5 + subidaRampa(x), 0.6 + R() * 0.35, 110); }
   for (let z = -85; z > -103; z -= 0.8) arv(14.5, z, 1.55, 0.95 + R() * 0.3, 90); // cerca viva no pé do muro
   for (let i = 0; i < 330; i++) { const x = 14 + R() * 300, z = 266 + R() * 160; arv(x, z, 7 + R() * 6, 4.5 + R() * 2.5, 70); } // parque
-  for (let i = 0; i < 420; i++) { const x = (R() - 0.5) * 900, z = -420 + R() * 660; if (Math.abs(x) < 16 || (z > 34 && z < 108) || (x > 6 && x < 86 && z > -150 && z < -10) || (comRuas && TAB(x, z))) continue; arv(x, z, 5 + R() * 3, 3 + R() * 1.6, 46); }
+  for (let i = 0; i < 420; i++) { const x = (R() - 0.5) * 900, z = -420 + R() * 660; if (Math.abs(x) < 16 || (z > 34 && z < 108) || (x > 6 && x < 86 && z > -150 && z < -10) || (comRuas && (TAB(x, z) || VIZ(x, z)))) continue; arv(x, z, 5 + R() * 3, 3 + R() * 1.6, 46); }
+  if (comRuas) { // vizinhança: quaresmeiras floridas na praça, fícus e as copas do miolo das quadras
+    for (const [x, z, h, r, n, f] of [[-14, -141, 5.4, 3.1, 700, 0.55], [-18.5, -142.5, 4.8, 2.6, 520, 0.6], [-13.2, -154, 5.2, 3, 700, 0.6], [-13, -165, 5.6, 3.2, 700, 0.45], [-28, -135.5, 6.6, 3.6, 600, 0], [-20, -43, 5.5, 3, 420, 0], [-14, -72, 6.2, 3.1, 600, 0], [13, -60.6, 8.6, 3.5, 900, 0], [14, -184, 8, 4.4, 700, 0], [21, -188, 8.4, 4.6, 600, 0], [15, -195, 7.4, 4, 600, 0], [14.6, -234, 4.2, 2.1, 420, 0], [14.6, -153, 6.8, 3.4, 600, 0]]) arv(x, z, h, r, n, f);
+    for (const [x, z] of [[-56, -86], [-88, -92], [-82, -98], [-42, -124], [-34, -60], [-108, -148], [-60, -206], [-44, -243], [-60, -246], [-76, -246], [-32, -246], [46, -211], [40, -218], [62, -192], [60, -204], [112, -96], [113, -140], [114, -170], [113, -200], [112, -226], [46, -38], [70, -38]]) arv(x, z, 5.5 + R() * 3, 3 + R() * 1.8, 170);
+  }
   if (comRuas) { arv(47, 1.2, 9, 4.6, 520); arv(88, 1.2, 8, 4, 300); arv(70, -10.4, 7, 3.4, 260); for (const x of [-41, -73, -104, -131]) arv(x, -8.6, 6.4, 2.9, 300); for (let i = 0; i < 16; i++) arv(12 + i * 1.4, 2.2, 0.9, 0.7, 60); }
   const geo = new THREE.PlaneGeometry(1, 1);
   const m = iluminar(new THREE.MeshStandardMaterial({ map: folhagem(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75 }), (s) => {

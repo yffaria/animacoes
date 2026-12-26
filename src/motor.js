@@ -87,7 +87,7 @@ comp.addPass(fim);
   }
   // Desenha a cena uma vez e soma o resultado ao quadro com o peso dado.
   function passada(espelho, peso, sub, bruma) {
-    agua.sub.value = sub; const nl = postes.n.value; if (vivo) postes.n.value = Math.min(nl, 12); espelhar(espelho); postes.n.value = nl;
+    agua.sub.value = sub; const nl = postes.n.value; if (vivo) postes.n.value = Math.min(nl, 12); if (vivo && cam.position.y > 48) { gl.setRenderTarget(espelhoRT); gl.setClearColor(0x05060c, 1); gl.clear(); } else espelhar(espelho); /* do alto, o reflexo do asfalto não aparece */ postes.n.value = nl;
     gl.setRenderTarget(quadroRT); gl.render(cena, cam);
     if (vivo) { const v = cantos.material.uniforms; v.iP.value.copy(cam.projectionMatrixInverse); v.mP.value.copy(cam.projectionMatrix); v.px.value.copy(junta.material.uniforms.px.value); gl.setRenderTarget(aoRT); cantos.render(gl); const w = neblina.material.uniforms; w.iP.value.copy(cam.projectionMatrixInverse); w.mM.value.copy(cam.matrixWorld); gl.setRenderTarget(nebRT); neblina.render(gl); }
     const u = junta.material.uniforms; u.peso.value = peso; u.sub.value = sub; u.iP.value.copy(cam.projectionMatrixInverse); u.mP.value.copy(cam.projectionMatrix); u.mM.value.copy(cam.matrixWorld); u.bruma.value = bruma;

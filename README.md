@@ -33,3 +33,7 @@ Abrir com `#painel` no fim do endereço mostra o tempo por quadro e a resoluçã
 
 Só a versão interativa tem os skatistas e a pessoa no arco (`src/vida.js`) e o cruzamento com a Rua Sapucaí e a
 Rua Itambé (`src/ruas.js`). O site fica no Netlify; para atualizar, envie `saida/site/index.html` na tela Deploys.
+
+`src/vizinhos.js` monta os prédios reais em volta do Monjolo, da esquina da Sapucaí até a Avenida Francisco Sales.
+As plantas foram medidas na foto de satélite e as fachadas seguem o Street View de dezembro de 2022.
+As alturas, o miolo das quadras e tudo depois da Francisco Sales são aproximados.

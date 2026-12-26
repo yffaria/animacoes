@@ -183,7 +183,7 @@ async function iniciar() {
     if (bruto < 0.25) { soma += bruto; quadros++; } if (quadros >= 40) {
       // Baixa a nitidez só abaixo de uns 33 quadros por segundo; depois de baixar, espera antes de tentar subir de novo.
       const ms = (soma / quadros) * 1000, e = escala; calma--;
-      if (baixou && ms > baixou * 0.93) { escala = Math.min(1, escala / 0.86); baixou = 0; calma = 60; lento = -60; } // baixar não ajudou (navegador limitado a 30 por economia de bateria): devolve a nitidez
+      if (ms > 38 && lento < 0) lento = 0; if (baixou && ms > baixou * 0.93 && ms < 38) { escala = Math.min(1, escala / 0.86); baixou = 0; calma = 60; lento = -60; } // baixar não ajudou (navegador limitado a 30 por economia de bateria): devolve a nitidez
       else if (baixou = 0, ms > 30) { if (++lento > 1) { baixou = ms; escala = Math.max(0.5, escala * 0.86); calma = 12; lento = 0; } } else { lento = 0; if (ms < 19 && calma < 0) escala = Math.min(1, escala * 1.1); }
       if (e !== escala) ajustar(); soma = quadros = 0; $('painel').textContent = `${ms.toFixed(0)} ms · ${gl.domElement.width}×${gl.domElement.height}`; }
   }
