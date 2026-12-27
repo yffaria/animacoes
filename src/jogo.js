@@ -5,8 +5,9 @@ import { criarPessoa, PASSADA } from './personagem.js';
 import { criarMotor } from './motor.js';
 import { criarSom } from './som.js';
 import { criarVida } from './vida.js';
+import { criarCasa } from './casa.js';
 import { postes, sombraDe, obstaculos, blocos, luzesExtras, alturaRua, limitar, suave, mix } from './base.js';
-import { subida, alvo, PLANO_VIADUTO, PLANO_SUBIDA } from './roteiro.js';
+import { PLANO_VIADUTO, PLANO_SUBIDA } from './roteiro.js';
 
 const $ = (id) => document.getElementById(id), tela = $('tela'), espera = () => new Promise((r) => setTimeout(r, 30));
 const toque = matchMedia('(pointer: coarse)').matches;
@@ -21,13 +22,15 @@ async function iniciar() {
   const motor = criarMotor(gl, cena, { W: 960, H: 540, samples: 4, sombra: 1024, vivo: true }), { cam, focos, fim } = motor; cam.layers.enable(2);
   await espera(); await pessoa.userData.gravar((k) => { $('carga').textContent = `Costurando a roupa… ${Math.round(k * 100)}%`; });
   const vida = await criarVida(cena, (k) => { $('carga').textContent = `Chamando os skatistas… ${Math.round(k * 100)}%`; }, pessoa); const { piloto, arco } = vida;
+  const casa = criarCasa(cena);
   $('carga').textContent = 'Acendendo os postes…'; await espera();
 
   // ---- Luzes: a cada quadro vão para a placa só as que importam para o que está na tela.
   const todas = postes.pos.value.slice(0, postes.n.value).map((l) => l.clone()), cores = postes.cor.value.slice(0, todas.length).map((c) => c.clone());
+  const daCasa = []; luzesExtras.forEach((l, i) => { if (l.casa) daCasa.push(todas.length + i); });
   for (const l of luzesExtras) { todas.push(new THREE.Vector4(l.x, l.y, l.z, l.f)); cores.push(new THREE.Vector3(...l.c)); }
   function escolherLuzes(centro, frente, n) {
-    const l = todas.map((p, i) => { const x = p.x - centro.x, z = p.z - centro.z; return { i, s: p.w > 0 ? Math.hypot(x, z) - (x * frente.x + z * frente.z) * 0.45 : 1e9 }; }).sort((a, b) => a.s - b.s), corte = l[Math.min(n, l.length - 1)].s;
+    const l = todas.map((p, i) => { const x = p.x - centro.x, z = p.z - centro.z; return { i, s: daCasa.includes(i) && p.w > 0 ? -999 : p.w > 0 ? Math.hypot(x, z) - (x * frente.x + z * frente.z) * 0.45 : 1e9 }; }).sort((a, b) => a.s - b.s), corte = l[Math.min(n, l.length - 1)].s;
     let k = 0; for (const { i, s } of l.slice(0, n)) { if (s > 1e8) break; postes.pos.value[k].copy(todas[i]); postes.pos.value[k].w *= corte > 1e8 ? 1 : suave(corte, corte * 0.8, s); postes.cor.value[k].copy(cores[i]); donos.forEach((d, j) => { if (d === i) sombraDe.value[j] = k; }); k++; }
     postes.n.value = k;
   }
@@ -68,7 +71,7 @@ async function iniciar() {
   }
 
   // ---- Estado
-  const INICIOS = { viaduto: [6.0, 131], avenida: [8.1, -46], portaria: [8.1, -98] };
+  const INICIOS = { viaduto: [6.0, 131], avenida: [8.1, -46], portaria: [8.1, -98], janela: [8.1, -98] };
   const g = { x: 6, z: 131, r: 0, dist: 0, vel: 0, anda: 0, modo: 'inicio', sozinho: false, janela: 0, chegou: 0, t: 0, skate: false };
   const orb = { yaw: 0, pitch: 0.1, dist: 5.2, solta: 0 }, aer = { yaw: 2.6, pitch: 0.5, dist: 150 };
   const camP = new THREE.Vector3(), camO = new THREE.Vector3(), teclas = new Set(), vara = { x: 0, y: 0 }; let firme = false;
@@ -80,6 +83,37 @@ async function iniciar() {
   }
   // A remada dá um impulso curto, que o atrito vai comendo; o pulo não muda a velocidade.
   let impulso = 0; const remar = () => { if (!g.skate || impulso > 0 || piloto.ar >= 0) return; impulso = 0.95; g.sozinho = false; piloto.remar(); }, pular = () => { if (g.skate && piloto.pular()) { som.passo(3); $('aviso').classList.remove('ver'); } };
+  // ---- Em casa: porta, elevador e a sala do 18º andar, em primeira pessoa.
+  const C = { fase: '', t: 0, x: 0, z: 0, yaw: 0, pitch: 0, v: 0, d: 0, luz: 1, on: 1, abre: 0, auto: false, passos: 0 };
+  const MIRA = -0.13; // da janela, o viaduto fica um pouco à direita
+  const SOBE = 8.5; // segundos dentro do elevador
+  function entrarEmCasa(direto = false) {
+    alternarSkate(false); g.sozinho = false; teclas.clear(); Object.assign(C, { fase: 'porta', t: 0, x: casa.inicio[0], z: casa.inicio[1], yaw: Math.PI, pitch: 0.17, v: 0, d: 0, zoom: 1, luz: 1, on: 1, abre: 0, auto: true, passos: 0, direto }); casa.escrever('T'); casa.abrir(0); escurecer(''); som.passo(1); botoes();
+  }
+  function fimDaCasa() { C.fase = ''; casa.g.visible = false; luaEm = null; daCasa.forEach((i) => (todas[i].w = 0)); }
+  function sairDeCasa() { if (C.fase !== 'livre') return; C.fase = 'sai'; C.t = 0; C.on = 1; escurecer(''); $('aviso').classList.remove('ver'); }
+  const apagar = () => { if (C.fase !== 'livre' && C.fase !== 'abre') return; C.on = C.on ? 0 : 1; som.clique(); botoes(); };
+  function passoCasa(dt) {
+    C.t += dt;
+    if (C.fase === 'porta') {
+      if (C.t < 0.5) return; casa.g.visible = true; luaEm = null; g.x = 17; g.z = PORTAO.z; pessoa.visible = false; modoCam('casa');
+      if (C.direto) { [C.x, C.z] = casa.janela; C.z -= 0.04; C.pitch = -0.24; C.yaw += MIRA; C.fase = 'livre'; C.auto = false; casa.abrir(1); dicaCasa(); } else { C.fase = 'sobe'; som.elevador(SOBE - 1.4); } C.t = 0; clarear(); botoes();
+    } else if (C.fase === 'sobe') {
+      const k = limitar((C.t - 0.9) / (SOBE - 1.9)), n = Math.round(suave(0, 1, k) * 18); casa.escrever(n || 'T'); if (C.t > SOBE) { C.fase = 'abre'; C.t = 0; som.sinos(); }
+    } else if (C.fase === 'abre') { C.abre = suave(0.2, 1.5, C.t); casa.abrir(C.abre); if (C.t > 1.5) { C.fase = 'livre'; dicaCasa(); botoes(); } }
+    else if (C.fase === 'sai') { if (C.t > 0.5) { fimDaCasa(); g.chegou = 0.001; g.janela = 0.12; firme = false; clarear(); modoCam('aerea'); } return; }
+    if (C.fase === 'livre') {
+      const m = (k) => (teclas.has(k) ? 1 : 0); let a = m('d') - m('e') + vara.x, b = m('f') - m('t') - vara.y; const vira = m('ge') - m('gd'); if (vira) { C.yaw += vira * dt * 1.7; C.auto = false; }
+      if (Math.hypot(a, b) > 0.12) C.auto = false; else a = b = 0;
+      let fx = a * Math.cos(C.yaw) - b * Math.sin(C.yaw), fz = -a * Math.sin(C.yaw) - b * Math.cos(C.yaw), n = Math.hypot(fx, fz); if (n > 1) { fx /= n; fz /= n; n = 1; }
+      if (C.auto) { fx = casa.janela[0] - C.x; fz = casa.janela[1] - C.z; const d = Math.hypot(fx, fz); if (d < 0.05) C.auto = false; else { n = limitar(d * 1.2, 0.15, 0.75); fx *= n / d; fz *= n / d; if (!dedos.size) C.yaw += (Math.PI + MIRA * suave(2.5, 0.3, d) - C.yaw) * Math.min(1, dt * 1.6); if (!dedos.size) C.pitch += (-0.24 * suave(3.5, 0.4, d) - C.pitch) * Math.min(1, dt * 1.6); } }
+      const vel = 1.35, ax = C.x, az = C.z; C.v += (n - C.v) * Math.min(1, dt * 7); const dx = fx * vel * dt, dz = fz * vel * dt; if (casa.livre(C.x + dx, C.z)) C.x += dx; if (casa.livre(C.x, C.z + dz)) C.z += dz;
+      C.d += Math.hypot(C.x - ax, C.z - az); const p = Math.floor(C.d / 0.68); if (p !== C.passos) { C.passos = p; som.passo(0.5); }
+    }
+    C.luz += (C.on - C.luz) * Math.min(1, dt * 9); g.janela = C.luz;
+    casa.forcas(C.luz, true).forEach((f, i) => (todas[daCasa[i]].w = f)); casa.acender(C.luz);
+  }
+  const dicaCasa = () => avisar(toque ? 'Use o círculo para andar pela sala. Arraste a tela para olhar e use dois dedos para aproximar.' : 'W, A, S e D andam pela sala. Arraste o mouse para olhar e gire a roda para aproximar.', 8);
   // ---- Em cima do arco: primeira pessoa, e quem sai da linha cai e recomeça.
   const A = { l: 1, d: -1, z: 0, x: 0, v: 0, lado: 0, yaw: 0, pitch: 0, t: 0, queda: 0, y: 0, fase: '', espera: 0 }, calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pePerto = () => { if (g.modo !== 'seguir' || g.chegou || Math.abs(g.x) < 4.9) return 0; for (const d of [1, -1]) if (Math.abs(g.z - (arco.c + d * (arco.ponta + 1.4))) < 3.4) return d; return 0; };
@@ -112,29 +146,32 @@ async function iniciar() {
     pessoa.position.set(g.x, a.y(A.z) + A.y, g.z); pessoa.userData.posar(g.dist, g.anda, g.t); INCL.identity(); INCL.elements[9] = -incl; pessoa.matrix.makeRotationY(h).setPosition(pessoa.position).multiply(INCL); pessoa.matrixWorldNeedsUpdate = true;
   }
   const INCL = new THREE.Matrix4();
-  const comecarEm = (onde) => { fimDoArco(); clarear(); g.skate = false; [g.x, g.z] = INICIOS[onde]; Object.assign(g, { r: 0, vel: 0, anda: 0, janela: 0, chegou: 0, sozinho: false, modo: 'seguir' }); orb.yaw = 0; orb.pitch = 0.1; orb.dist = 5.2; firme = false; pessoa.visible = true; document.body.dataset.modo = 'seguir'; botoes(); };
+  const comecarEm = (onde) => { fimDoArco(); fimDaCasa(); clarear(); g.skate = false; [g.x, g.z] = INICIOS[onde]; Object.assign(g, { r: 0, vel: 0, anda: 0, janela: 0, chegou: 0, sozinho: false, modo: 'seguir' }); orb.yaw = 0; orb.pitch = 0.1; orb.dist = 5.2; firme = false; pessoa.visible = true; document.body.dataset.modo = 'seguir'; botoes(); if (onde === 'janela') entrarEmCasa(true); };
   const modoCam = (m) => { g.modo = m; document.body.dataset.modo = m; firme = m === 'aerea' && g.chegou ? firme : false; botoes(); };
-  function botoes() { $('b-skate').textContent = g.skate ? 'Guardar o skate' : 'Pegar o skate'; $('b-skate').setAttribute('aria-pressed', g.skate); $('b-skate').hidden = !!g.chegou; $('manobras').hidden = !g.skate || !!g.chegou; const conv = g.modo === 'arco' ? 'Descer do arco' : 'Andar por cima do arco'; $('b-arco').innerHTML = toque ? conv : `${conv} <kbd>E</kbd>`; $('b-camera').textContent = g.modo === 'aerea' ? 'Ver de perto' : 'Vista aérea'; $('b-camera').hidden = !!g.chegou; $('b-sozinho').textContent = g.sozinho ? 'Assumir o controle' : 'Andar até o prédio'; $('b-sozinho').setAttribute('aria-pressed', g.sozinho); $('b-sozinho').hidden = !!g.chegou; $('fim').hidden = g.modo !== 'aerea' || !g.chegou; }
+  function botoes() { $('b-luz').hidden = $('b-fora').hidden = C.fase !== 'livre'; const cl = C.on ? 'Apagar a luz' : 'Acender a luz'; $('b-luz').innerHTML = toque ? cl : `${cl} <kbd>L</kbd>`; $('b-skate').textContent = g.skate ? 'Guardar o skate' : 'Pegar o skate'; $('b-skate').setAttribute('aria-pressed', g.skate); $('b-skate').hidden = !!g.chegou || !!C.fase; $('manobras').hidden = !g.skate || !!g.chegou; const conv = g.modo === 'arco' ? 'Descer do arco' : 'Andar por cima do arco'; $('b-arco').innerHTML = toque ? conv : `${conv} <kbd>E</kbd>`; $('b-camera').textContent = g.modo === 'aerea' ? 'Ver de perto' : 'Vista aérea'; $('b-camera').hidden = !!g.chegou || !!C.fase; $('b-sozinho').textContent = g.sozinho ? 'Assumir o controle' : 'Andar até o prédio'; $('b-sozinho').setAttribute('aria-pressed', g.sozinho); $('b-sozinho').hidden = !!g.chegou || !!C.fase; $('fim').hidden = g.modo !== 'aerea' || !g.chegou; }
 
   // ---- Controles
   const MAPA = { KeyW: 'f', ArrowUp: 'f', ArrowDown: 't', KeyA: 'e', ArrowLeft: 'e', KeyD: 'd', ArrowRight: 'd', ShiftLeft: 'r', ShiftRight: 'r' };
+  const CASA = { KeyW: 'f', ArrowUp: 'f', KeyS: 't', ArrowDown: 't', KeyA: 'e', KeyD: 'd', ArrowLeft: 'ge', ArrowRight: 'gd' }; // em casa S volta a ser andar para trás e as setas dos lados viram a cabeça
   addEventListener('keydown', (e) => {
     if (g.modo === 'inicio' || e.metaKey || e.ctrlKey) return;
+    if (C.fase) { const k = CASA[e.code]; if (k) { teclas.add(k); e.preventDefault(); } else if (e.code === 'KeyL' && !e.repeat) apagar(); else if (e.code === 'KeyM' && !e.repeat) $('b-som').click(); return; }
     if (g.skate) { if (e.code === 'KeyA') { if (!e.repeat) remar(); return; } if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) pular(); return; } if (e.code === 'KeyD') return; } // no skate a direção fica nas setas
     const k = MAPA[e.code]; if (k) { teclas.add(k); if (k !== 'r') { g.sozinho = false; botoes(); $('dica').classList.add('some'); } e.preventDefault(); return; }
     if (e.repeat) return; if (e.code === 'KeyS') alternarSkate(); if (e.code === 'KeyE' && !$('b-arco').hidden) $('b-arco').click(); if (e.code === 'KeyC' && g.modo !== 'arco') $('b-camera').click(); if (e.code === 'KeyP' && g.modo !== 'arco') $('b-sozinho').click(); if (e.code === 'KeyM') $('b-som').click();
   });
-  addEventListener('keyup', (e) => teclas.delete(MAPA[e.code])); addEventListener('blur', () => teclas.clear());
+  addEventListener('keyup', (e) => { teclas.delete(MAPA[e.code]); teclas.delete(CASA[e.code]); }); addEventListener('blur', () => teclas.clear());
   const dedos = new Map(); let pinca = 0;
   tela.addEventListener('pointerdown', (e) => { tela.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); pinca = 0; });
   tela.addEventListener('pointermove', (e) => {
     const a = dedos.get(e.pointerId); if (!a || g.modo === 'inicio') return; const dx = e.clientX - a[0], dy = e.clientY - a[1]; dedos.set(e.pointerId, [e.clientX, e.clientY]);
     if (dedos.size > 1) { const [p, q] = [...dedos.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (pinca) zoom(pinca / d); pinca = d; return; }
+    if (g.modo === 'casa') { C.yaw += dx * 0.0035 * C.zoom; C.pitch = limitar(C.pitch + dy * 0.0035 * C.zoom, -1.2, 1.0); return; }
     if (g.modo === 'arco') { A.yaw = limitar(A.yaw - dx * 0.004, -1.5, 1.5); A.pitch = limitar(A.pitch - dy * 0.004, -0.35, 1.15); return; }
     if (g.modo === 'aerea') { aer.yaw -= dx * 0.005; aer.pitch = limitar(aer.pitch + dy * 0.004, 0.12, 1.35); } else { orb.yaw -= dx * 0.005; orb.pitch = limitar(orb.pitch + dy * 0.004, -0.32, 1.1); orb.solta = 2.5; }
   });
   for (const n of ['pointerup', 'pointercancel']) tela.addEventListener(n, (e) => { dedos.delete(e.pointerId); pinca = 0; });
-  const zoom = (k) => { if (g.modo === 'aerea') aer.dist = limitar(aer.dist * k, 70, 260); else orb.dist = limitar(orb.dist * k, 2.2, 14); };
+  const zoom = (k) => { if (g.modo === 'casa') { if (C.fase === 'livre') C.zoom = limitar(C.zoom * k, 0.3, 1); } else if (g.modo === 'aerea') aer.dist = limitar(aer.dist * k, 70, 260); else orb.dist = limitar(orb.dist * k, 2.2, 14); };
   tela.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
   const base = $('vara'), pino = $('pino'), puxa = (e) => { const r = base.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } vara.x = x; vara.y = y; pino.style.transform = `translate(${x * R * 0.6}px,${y * R * 0.6}px)`; g.sozinho = false; botoes(); $('dica').classList.add('some'); };
   base.addEventListener('pointerdown', (e) => { base.setPointerCapture(e.pointerId); puxa(e); }); base.addEventListener('pointermove', (e) => { if (base.hasPointerCapture(e.pointerId)) puxa(e); });
@@ -143,6 +180,7 @@ async function iniciar() {
   $('b-sozinho').onclick = () => { g.sozinho = !g.sozinho; if (g.sozinho) $('dica').classList.add('some'); botoes(); };
   $('b-remar').addEventListener('pointerdown', remar); $('b-pular').addEventListener('pointerdown', pular);
   $('b-skate').onclick = () => alternarSkate(); $('b-arco').onclick = () => (g.modo === 'arco' ? sairDoArco() : subirNoArco()); $('b-arco').addEventListener('click', () => $('b-arco').blur());
+  $('b-luz').onclick = apagar; $('b-fora').onclick = sairDeCasa;
   $('b-som').onclick = () => { const on = som.alternar(); $('b-som').textContent = on ? 'Som ligado' : 'Som desligado'; $('b-som').setAttribute('aria-pressed', on); };
   for (const b of document.querySelectorAll('[data-inicio]')) b.onclick = () => { comecarEm(b.dataset.inicio); som.ligar(); $('dica').classList.remove('some'); b.blur(); };
   for (const b of document.querySelectorAll('#barra button')) b.addEventListener('click', () => b.blur());
@@ -173,8 +211,12 @@ async function iniciar() {
       if (!dedos.size) A.yaw *= Math.exp(-dt * 0.8); const h = (A.d < 0 ? 0 : Math.PI) + A.yaw, s = Math.sin(h), c = Math.cos(h), rec = -0.32, bal = calmo ? 0 : Math.cos((g.dist / PASSADA - 0.3) * Math.PI * 4) * 0.018 * g.anda, y = arco.y(A.z) + A.y + 1.62 + bal, q = A.pitch - 1.1 + Math.atan(arco.rampa(A.z) * A.d) * 0.22;
       cam.position.set(g.x + s * rec, y, g.z + c * rec); cam.fov = innerWidth < innerHeight ? 84 : 76; cam.updateProjectionMatrix(); cam.rotation.set(q, h, calmo ? 0 : -(A.x * 0.22 + A.lado * 0.3) - Math.sign(A.x) * A.queda * 0.9, 'YXZ'); cam.updateMatrixWorld(); camP.copy(cam.position); firme = false; return;
     }
-    if (g.chegou && g.chegou < 13.5) { // chegada: a mesma subida do vídeo
-      const k = limitar((g.chegou - 0.4) / 12.6), m = k * k * (3 - 2 * k); alvoP = subida.getPoint(m); alvoO = alvo.getPoint(m); rapidez = mix(1.6, 9, suave(0, 3, g.chegou)); if (g.modo !== 'aerea') modoCam('aerea');
+    if (g.modo === 'casa') { // olhos de quem está na sala
+      const bal = calmo ? 0 : Math.sin((C.d / 0.68) * Math.PI * 2) * 0.012 * C.v, treme = C.fase === 'sobe' && !calmo ? Math.sin(C.t * 41) * 0.0012 : 0; cam.position.set(casa.g.position.x + C.x, casa.g.position.y + 1.62 + bal + treme, casa.g.position.z + C.z);
+      cam.fov = (innerWidth < innerHeight ? 78 : mix(72, 62, C.fase === 'sobe' ? 0 : C.fase === 'abre' ? C.abre : 1)) * C.zoom; cam.updateProjectionMatrix(); cam.rotation.set(C.pitch, C.yaw, 0, 'YXZ'); cam.updateMatrixWorld(); camP.copy(cam.position); firme = false; return;
+    }
+    if (g.chegou && g.chegou < 13.5) { // despedida: sai pela janela e recua até a vista aérea
+      const k = limitar((g.chegou - 0.4) / 12.6), m = k * k * (3 - 2 * k); alvoP = recuo.getPoint(m); alvoO = JANELA.clone().lerp(CENTRO, suave(0.25, 1, m)); rapidez = 9; if (g.modo !== 'aerea') modoCam('aerea');
       const v = alvoP.clone().sub(CENTRO); aer.dist = v.length(); aer.yaw = Math.atan2(v.x, v.z); aer.pitch = Math.asin(v.y / aer.dist); aer.centro = alvoO.clone(); aer.volta = 0;
     } else if (g.modo === 'aerea') {
       if (g.chegou && !dedos.size) aer.yaw += dt * 0.02; aer.volta = Math.min(1, (aer.volta ?? 1) + dt / 5); const c = aer.centro ? aer.centro.clone().lerp(CENTRO, suave(0, 1, aer.volta)) : CENTRO;
@@ -188,13 +230,14 @@ async function iniciar() {
     const k = firme ? 1 - Math.exp(-dt * rapidez) : 1; camP.lerp(alvoP, k); camO.lerp(alvoO, k); firme = true;
     cam.position.copy(camP); cam.fov = innerWidth < innerHeight ? fov * 1.35 : fov; cam.updateProjectionMatrix(); cam.lookAt(camO); cam.updateMatrixWorld();
   }
-  const CENTRO = new THREE.Vector3(38, 40, -108);
+  const CENTRO = new THREE.Vector3(38, 40, -108), JANELA = casa.g.position.clone().add(new THREE.Vector3(-8.3, 1.65, 13)), v3 = (x, y, z) => JANELA.clone().add(new THREE.Vector3(x, y, z));
+  const recuo = new THREE.CatmullRomCurve3([v3(0, 0.2, 7), v3(-3, 1.5, 16), v3(-14, 6, 34), v3(-34, 14, 58), v3(-62, 22, 84)], false, 'centripetal');
 
   let ultFase = 0, remando = 0, noAr = false;
   function passo(dt) {
     g.t += dt;
-    if (A.fase) passoArco(dt);
-    if (g.modo !== 'inicio' && g.modo !== 'arco' && A.fase !== 'sobe' && !g.chegou) {
+    if (A.fase) passoArco(dt); if (C.fase) passoCasa(dt);
+    if (g.modo !== 'inicio' && g.modo !== 'arco' && A.fase !== 'sobe' && !g.chegou && !C.fase) {
       let fx = 0, fz = 0, forca = 0; const corre = teclas.has('r');
       if (g.sozinho) { const [x, z] = rumo(); fx = x - g.x; fz = z - g.z; const m = Math.hypot(fx, fz); fx /= m; fz /= m; forca = 1; }
       else {
@@ -212,15 +255,15 @@ async function iniciar() {
       const ax = g.x, az = g.z; if (g.vel > 0.02) mover(g, -Math.sin(g.r) * g.vel * dt, -Math.cos(g.r) * g.vel * dt);
       const real = Math.hypot(g.x - ax, g.z - az); g.dist += real; g.anda += (limitar(real / dt / 1.2) - g.anda) * Math.min(1, dt * 9);
       }
-      if (g.x > 17.2) { g.chegou = 0.001; pessoa.visible = false; g.sozinho = false; som.sinos(); botoes(); }
-    } else if (g.chegou) { g.chegou += dt; const antes = g.janela; g.janela = suave(9.6, 10.1, g.chegou); if (!antes && g.janela) som.sinos(); }
+      if (g.x > 17.2) entrarEmCasa();
+    } else if (g.chegou) { g.chegou += dt; g.janela = mix(0.12, 1, suave(1.5, 9, g.chegou)); }
     const fase = Math.floor((g.dist / PASSADA) * 2); if (fase !== ultFase) { ultFase = fase; if (g.anda > 0.2 && !g.chegou && A.fase !== 'cai') som.passo(g.vel); }
-    if (g.modo !== 'arco') { const y = chao(g.x, g.z); pessoa.position.set(g.x, y, g.z); pessoa.rotation.y = g.r; pessoa.visible = !g.skate && !g.chegou; if (pessoa.visible) pessoa.userData.posar(g.dist, g.anda, g.t); if (g.skate) piloto.passo(dt, { x: g.x, y: y + 0.01, z: g.z, h: g.r, v: g.vel, forca: remando, incl: g.z < 0 ? Math.cos(g.r) * 0.045 : 0 }); }
+    if (g.modo !== 'arco') { const y = chao(g.x, g.z); pessoa.position.set(g.x, y, g.z); pessoa.rotation.y = g.r; pessoa.visible = !g.skate && !g.chegou && !C.fase; if (pessoa.visible) pessoa.userData.posar(g.dist, g.anda, g.t); if (g.skate) piloto.passo(dt, { x: g.x, y: y + 0.01, z: g.z, h: g.r, v: g.vel, forca: remando, incl: g.z < 0 ? Math.cos(g.r) * 0.045 : 0 }); }
     if (g.skate) { const voa = piloto.alto > 0; if (noAr && !voa) som.passo(3); noAr = voa; }
     piloto.g.visible = g.skate && !g.chegou;
     const conv = g.modo === 'arco' ? A.fase === 'anda' : !A.fase && !!pePerto(); if (conv === $('b-arco').hidden) { $('b-arco').hidden = !conv; if (conv) botoes(); }
     som.skate(Math.min(vida.passo(dt, g.t, g, camP, camP.y > 45), g.skate && g.vel > 0.25 && !piloto.alto ? 1 + 9 / g.vel : 1e9)); transito(dt); const tr = (g.t % 48) * 13 - 260; cena.userData.composicao.position.x = tr; som.trem(Math.hypot(tr + 33 - camP.x, 62 - camP.z, camP.y + 6));
-    const alto = camP.y > 28; cena.userData.fluxo.visible = alto; cena.userData.fluxo.material.uniforms.tempo.value = g.t; som.altura(limitar((camP.y - 10) / 80));
+    const alto = camP.y > 28; cena.userData.fluxo.visible = alto; cena.userData.fluxo.material.uniforms.tempo.value = g.t; som.altura(g.modo === 'casa' ? 0 : limitar((camP.y - 10) / 80));
     janelaCasa.acender(g.janela);
   }
 
@@ -231,9 +274,9 @@ async function iniciar() {
   let antes = performance.now();
   function desenhar(dt) {
     passo(dt); camera(dt); sombras(g.modo === 'arco' ? new THREE.Vector3(g.x, 0.2, g.z) : pessoa.position); const frente = cam.getWorldDirection(new THREE.Vector3()), alto = suave(15, 60, cam.position.y);
-    escolherLuzes(alto > 0.5 ? new THREE.Vector3(20, 0, -70) : pessoa.position, frente, alto > 0.5 ? 44 : 24);
+    escolherLuzes(g.modo === 'casa' ? new THREE.Vector3(5, 0, 0) : alto > 0.5 ? new THREE.Vector3(20, 0, -70) : pessoa.position, frente, g.modo === 'casa' ? 46 : alto > 0.5 ? 44 : 24);
     cena.userData.ceu.position.copy(cam.position); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
-    const perto = g.chegou ? 1 : 0; gl.toneMappingExposure = 1.2 * mix(1 - 0.18 * suave(-85, -105, g.z) * (1 - alto), 1.3, alto) * (g.modo === 'arco' ? 1.7 : 1);
+    const perto = g.chegou ? 1 : 0; gl.toneMappingExposure = 1.2 * mix(1 - 0.18 * suave(-85, -105, g.z) * (1 - alto), 1.3, alto) * (g.modo === 'arco' ? 1.7 : g.modo === 'casa' ? mix(1.55, 0.95, C.luz) : 1);
     motor.limpar(); motor.passada(cam.position.z < 0 || (g.modo === 'aerea') ? PLANO_SUBIDA : PLANO_VIADUTO, 1, 0, mix(1 - 0.35 * suave(-85, -105, g.z), 0.55, Math.max(alto, perto * 0.5))); fim.uniforms.q.value = Math.floor(g.t * 30) % 97; motor.comp.render();
   }
   function laco(agora) {
@@ -247,8 +290,8 @@ async function iniciar() {
       if (e !== escala) ajustar(); soma = quadros = 0; $('painel').textContent = `${ms.toFixed(0)} ms · ${gl.domElement.width}×${gl.domElement.height}`; }
   }
   let lento = 0, calma = 0, baixou = 0;
-  gl.setRenderTarget(motor.rts.quadroRT); await gl.compileAsync(cena, cam); gl.setRenderTarget(null);
+  gl.setRenderTarget(motor.rts.quadroRT); await gl.compileAsync(cena, cam); gl.setRenderTarget(null); casa.g.visible = false;
   g.x = 6; g.z = 131; orb.yaw = -0.12; botoes(); if (location.hash === '#painel') $('painel').hidden = false;
-  desenhar(0.016); window.jogo = { gl, motor, cena, focos, postes, ajustar, por: (e) => { escala = e; ajustar(); },  g, orb, aer, desenhar, comecarEm, modoCam, teclas, livre, frota, vida, cam, A, piloto, alternarSkate, subirNoArco }; $('carga').hidden = true; $('inicios').hidden = false; $('inicio').classList.add('pronto'); requestAnimationFrame(laco);
+  desenhar(0.016); window.jogo = { gl, motor, cena, focos, postes, ajustar, por: (e) => { escala = e; ajustar(); },  g, orb, aer, desenhar, comecarEm, modoCam, teclas, livre, frota, vida, cam, A, piloto, alternarSkate, subirNoArco, C, casa, entrarEmCasa, sairDeCasa, apagar }; $('carga').hidden = true; $('inicios').hidden = false; $('inicio').classList.add('pronto'); requestAnimationFrame(laco);
 }
 iniciar().catch((e) => { console.error(e); $('carga').textContent = 'Este navegador não conseguiu abrir a cena 3D. Tente no Chrome, Edge ou Safari atualizado, com aceleração gráfica ligada.'; });

@@ -43,6 +43,8 @@ body[data-modo=arco] #b-arco{bottom:auto;top:14px;left:14px;translate:none;backg
 body[data-modo=arco] #dica,body[data-modo=arco] #b-skate,body[data-modo=arco] #b-camera,body[data-modo=arco] #b-sozinho{display:none}
 #manobras{position:fixed;right:22px;bottom:44px;display:flex;flex-direction:column;gap:12px}
 #manobras button{width:92px;height:62px;padding:0}
+body[data-modo=casa] #dica{display:none}
+@media (max-width:480px){.toque[data-modo=casa] #aviso{top:128px}}
 body[data-modo=aerea] #manobras,body:not(.toque) #manobras{display:none}
 #aviso{position:fixed;left:50%;bottom:28px;translate:-50% 0;margin:0;padding:10px 18px;width:max-content;max-width:calc(100vw - 32px);border-radius:6px;background:rgba(21,18,26,.76);text-align:center;opacity:0;transition:opacity .5s;pointer-events:none}
 #aviso.ver{opacity:1}
@@ -58,12 +60,13 @@ kbd{font:inherit;font-weight:600;color:var(--luz)}
 <canvas id="tela" aria-label="Cena noturna em 3D"></canvas>
 <section id="inicio">
   <h1>Monjolo</h1>
-  <p>Atravesse o viaduto, suba a avenida e chegue à portaria do 525.</p>
+  <p>Atravesse o viaduto, suba a avenida, entre no 525 e veja a cidade da janela do 18º andar.</p>
   <p id="carga" role="status">Abrindo…</p>
   <div id="inicios" hidden>
     <button data-inicio="viaduto">Começar no viaduto</button>
     <button data-inicio="avenida">Começar na avenida</button>
     <button data-inicio="portaria">Perto da portaria</button>
+    <button data-inicio="janela">Ver da janela</button>
   </div>
 </section>
 <p id="dica"><span class="mouse"><kbd>W</kbd> <kbd>A</kbd> <kbd>D</kbd> ou <kbd>setas</kbd> andam, <kbd>Shift</kbd> apressa, <kbd>S</kbd> pega o skate. Arraste o mouse para olhar em volta.</span><span class="dedo">Use o círculo para andar. Arraste a tela para olhar em volta.</span></p>
@@ -71,6 +74,8 @@ kbd{font:inherit;font-weight:600;color:var(--luz)}
   <button id="b-skate" aria-pressed="false">Pegar o skate</button>
   <button id="b-sozinho" aria-pressed="false">Andar até o prédio</button>
   <button id="b-camera">Vista aérea</button>
+  <button id="b-luz" hidden>Apagar a luz</button>
+  <button id="b-fora" hidden>Ver o prédio de fora</button>
   <button id="b-som" aria-pressed="true">Som ligado</button>
 </nav>
 <div id="manobras" class="dedo" hidden><button id="b-pular">Pular</button><button id="b-remar">Remar</button></div>

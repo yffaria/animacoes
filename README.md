@@ -50,3 +50,10 @@ As alturas, o miolo das quadras e tudo depois da Francisco Sales são aproximado
 
 Em cima do arco a visão é em primeira pessoa: W anda, A e D corrigem o equilíbrio, e quem sai da linha cai e recomeça no pé do arco.
 No celular, os mesmos comandos aparecem como botões.
+
+### A sala do 18º andar
+
+Quem passa pela porta do prédio sobe de elevador até a sala, em primeira pessoa (`src/casa.js`). O botão "Ver da janela" da tela inicial vai direto.
+W, A, S e D andam, as setas dos lados viram a cabeça, arrastar olha em volta, a roda do mouse (ou dois dedos) aproxima e L apaga a luz.
+A posição e o tamanho das janelas seguem a fachada; a planta, os móveis e o lado do apartamento são inventados.
+`versoes/interativo-3/` guarda o código anterior à sala.

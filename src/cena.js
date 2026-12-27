@@ -13,6 +13,8 @@ export const TORRE = { andares: 18, pe: 2.95, larg: 26, prof: 26, base: 5.2 };
 // Medidas tiradas do Street View de dez/2022 (número 525): a portaria fica recuada, no alto de uma rampa.
 export const PORTAO = { x: 15, z: -113 };
 export const NIVEL = 2.3; // o jardim e as torres ficam acima da calçada
+// Sala do 18º andar na versão interativa: ala da torre da frente virada para o viaduto e a avenida. y é o piso.
+export const ANDAR = { x: 35, z: -125, peitoril: 0.95, fila: 17, y: alturaChao(-125) + NIVEL + TORRE.base + 17 * TORRE.pe - 0.2 - 0.7 - 0.95 };
 export const subidaRampa = (x) => 0.95 * Math.min(1, Math.max(0, (x - 9.6) / 5));
 
 // ruas: true monta também a Rua Sapucaí e a Rua Itambé (só a versão interativa usa).
@@ -278,10 +280,12 @@ function matJanela() {
 
 function torres(cena, halos) {
   // Fachada conforme o Street View: creme, faixas cinza-azuladas, floreira sob cada janela, 18 fileiras de janelas.
-  const creme = fosco('#e9e1c6', 0.85, { emissive: '#efe0bd', emissiveIntensity: 0.022 }, GASTO(0.2)), azul = fosco('#a0a298', 0.85, { emissive: '#a0a298', emissiveIntensity: 0.02 }, GASTO(0.26));
+  // Vista de dentro, a ala com a sala é oca: as faces internas dos blocos somem.
+  const oco = comRuas ? `{ vec3 q=Pw-vec3(${ANDAR.x.toFixed(1)},${ANDAR.y.toFixed(2)},${ANDAR.z.toFixed(1)}); if(q.y>-.5&&q.y<3.&&q.x<-3.65&&((q.z>4.65&&q.z<12.95&&q.x>-12.95)||(q.z<=4.65&&q.z>.2&&q.x>-9.7))) discard; }` : '';
+  const creme = fosco('#e9e1c6', 0.85, { emissive: '#efe0bd', emissiveIntensity: 0.022 }, oco + GASTO(0.2)), azul = fosco('#a0a298', 0.85, { emissive: '#a0a298', emissiveIntensity: 0.02 }, GASTO(0.26));
   const friso = fosco('#d8cfab', 0.85), esc = fosco('#5b5d60', 0.7);
   const T = TORRE, H = T.andares * T.pe + T.base, cubo = new THREE.BoxGeometry(1, 1, 1), R = sorteio(77);
-  const corpos = [], frisos = [], azuis = [], lajes = [], jan = [], topos = []; let casa = null;
+  const casas = [], corpos = [], frisos = [], azuis = [], lajes = [], jan = [], topos = []; let casa = null;
   const acesa = () => {
     const r = R(); if (r > 0.38) return new THREE.Color(0.035, 0.045, 0.075).multiplyScalar(0.6 + R());
     const k = 0.55 + R() * 0.75; return r < 0.05 ? new THREE.Color(0.55, 0.75, 1.0).multiplyScalar(k) : new THREE.Color(1.35, 0.78 + R() * 0.16, 0.36 + R() * 0.16).multiplyScalar(k);
@@ -322,10 +326,11 @@ function torres(cena, halos) {
         for (const x of [-10.2, -6.4, 6.4, 10.2]) {
           const j = janela(x, y, s * (D / 2), rz, 1.55, 1.4, true);
           if (ti === 0 && s < 0 && f === 13 && x === -6.4) { casa = j; j.c.setRGB(0.02, 0.025, 0.045); }
+          if (comRuas && ti === 0 && s > 0 && f === ANDAR.fila && x < 0) casas.push(j);
         }
         for (const x of [-2.6, 0, 2.6]) janela(x, y, s * (D / 2 - rec), rz, x ? 1.0 : 1.3, 0.85, false);
         for (const l of [-1, 1]) {
-          janela(s * (W / 2), y, l * (D / 2 - 4.75), rx, 1.75, 1.4, true);
+          const j = janela(s * (W / 2), y, l * (D / 2 - 4.75), rx, 1.75, 1.4, true); if (comRuas && ti === 0 && s < 0 && l > 0 && f === ANDAR.fila) casas.push(j);
           janela(s * (W / 2), y + 0.35, l * (D / 2 - 1.2), rx, 0.8, 0.6, false);
           janela(s * (W / 2 - rec), y, l * 2.2, rx, topo ? 2.9 : 2.0, 1.3, !topo);
         }
@@ -336,7 +341,7 @@ function torres(cena, halos) {
   const chanfro = new THREE.CylinderGeometry(3.4, 8.2, 4.4, 8, 1).toNonIndexed(); chanfro.rotateY(Math.PI / 8); chanfro.computeVertexNormals(); cena.add(copias(chanfro, creme, topos));
   const plano = new THREE.PlaneGeometry(1, 1), mj = matJanela();
   const lado = blocos.lado; blocos.lado = 0; const mjan = copias(plano, mj, jan, false); blocos.lado = lado; cena.add(mjan);
-  const iCasa = jan.indexOf(casa);
+  const iCasas = (comRuas ? casas : [casa]).map((j) => jan.indexOf(j));
   for (const t of TORRES) for (const d of [-8, 8]) {
     const y = alturaChao(t.z) + NIVEL + 1;
     novaLuz(t.x + d, y, t.z + 21, 30, QUENTE); novaLuz(t.x + d, y, t.z - 21, 30, QUENTE); novaLuz(t.x - 18.5, y, t.z + d, 20, QUENTE);
@@ -345,7 +350,7 @@ function torres(cena, halos) {
   const base = new THREE.Color(0.02, 0.025, 0.045), viva = new THREE.Color(10, 6, 2.5), cc = new THREE.Color();
   return {
     pos: new THREE.Vector3(...casa.p),
-    acender: (k) => { mjan.setColorAt(iCasa, cc.lerpColors(base, viva, k)); mjan.instanceColor.needsUpdate = true; },
+    acender: (k) => { cc.lerpColors(base, viva, k); for (const i of iCasas) mjan.setColorAt(i, cc); mjan.instanceColor.needsUpdate = true; },
   };
 }
 

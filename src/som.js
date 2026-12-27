@@ -26,6 +26,8 @@ export function criarSom() {
     skate(d) { if (vivo()) rodas.setTargetAtTime(d > 40 ? 0 : 0.22 / (1 + (d / 5) ** 2), c.currentTime, 0.12); },
     altura(k) { if (vivo()) vento.setTargetAtTime(0.02 + k * 0.12, c.currentTime, 0.4); },
     queda() { if (!vivo()) return; const t = c.currentTime, s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = ruido; b.type = 'bandpass'; b.Q.value = 0.7; b.frequency.setValueAtTime(300, t); b.frequency.exponentialRampToValueAtTime(1500, t + 0.9); a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(0.4, t + 0.7); a.gain.exponentialRampToValueAtTime(0.0001, t + 1.1); s.connect(b).connect(a).connect(geral); s.start(t, 0, 1.2); },
+    clique() { if (vivo()) tom(1900, c.currentTime, 0.05, 0.03, 'square'); },
+    elevador(d) { if (!vivo()) return; const t = c.currentTime, o = c.createOscillator(), f = c.createBiquadFilter(), a = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(38, t); o.frequency.linearRampToValueAtTime(62, t + 1.6); o.frequency.setValueAtTime(62, t + d - 1.2); o.frequency.linearRampToValueAtTime(36, t + d); f.type = 'lowpass'; f.frequency.value = 180; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(0.16, t + 1); a.gain.setValueAtTime(0.16, t + d - 0.8); a.gain.linearRampToValueAtTime(0, t + d + 0.1); o.connect(f).connect(a).connect(geral); o.start(t); o.stop(t + d + 0.2); },
     sinos() { if (!vivo()) return; const t = c.currentTime; [[0, 72], [0.4, 76], [0.8, 79], [1.4, 84]].forEach(([d, m]) => { tom(hz(m), t + d, 0.09, 2.6, 'sine', true); tom(hz(m) * 2, t + d, 0.03, 1.4, 'sine', true); }); },
   };
 }
