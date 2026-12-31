@@ -34,9 +34,11 @@ async function iniciar() {
   const todas = postes.pos.value.slice(0, postes.n.value).map((l) => l.clone()), cores = postes.cor.value.slice(0, todas.length).map((c) => c.clone());
   const daCasa = []; luzesExtras.forEach((l, i) => { if (l.casa) daCasa.push(todas.length + i); });
   for (const l of luzesExtras) { todas.push(new THREE.Vector4(l.x, l.y, l.z, l.f)); cores.push(new THREE.Vector3(...l.c)); }
+  // Números seguidos em vez de listas de vetores: eram copiados de novo a cada objeto desenhado e tomavam um terço do quadro.
+  const LUZES = 46, posL = (postes.pos.value = new Float32Array(LUZES * 4)), corL = (postes.cor.value = new Float32Array(LUZES * 3));
   function escolherLuzes(centro, frente, n) {
     const l = todas.map((p, i) => { const x = p.x - centro.x, z = p.z - centro.z; return { i, s: daCasa.includes(i) && p.w > 0 ? -999 : p.w > 0 ? Math.hypot(x, z) - (x * frente.x + z * frente.z) * 0.45 : 1e9 }; }).sort((a, b) => a.s - b.s), corte = l[Math.min(n, l.length - 1)].s;
-    let k = 0; for (const { i, s } of l.slice(0, n)) { if (s > 1e8) break; postes.pos.value[k].copy(todas[i]); postes.pos.value[k].w *= corte > 1e8 ? 1 : suave(corte, corte * 0.8, s); postes.cor.value[k].copy(cores[i]); donos.forEach((d, j) => { if (d === i) sombraDe.value[j] = k; }); k++; }
+    let k = 0; for (const { i, s } of l.slice(0, n)) { if (s > 1e8) break; todas[i].toArray(posL, k * 4); posL[k * 4 + 3] *= corte > 1e8 ? 1 : suave(corte, corte * 0.8, s); cores[i].toArray(corL, k * 3); donos.forEach((d, j) => { if (d === i) sombraDe.value[j] = k; }); k++; }
     postes.n.value = k;
   }
   // ---- Sombras: os quatro postes mais próximos, um mapa refeito por quadro.
@@ -300,7 +302,7 @@ async function iniciar() {
 
   // ---- Resolução: sobe e desce sozinha para manter o movimento fluido.
   let escala = toque ? 0.6 : 0.75, soma = 0, quadros = 0;
-  const ajustar = () => { const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio, 2), max = toque ? 1000 : 1920, f = Math.min(dpr, max / Math.max(w, h)) * escala; motor.tamanho(Math.max(2, Math.round((w * f) / 2) * 2), Math.max(2, Math.round((h * f) / 2) * 2)); };
+  const ajustar = () => { const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio, 2), max = toque ? 1000 : 1680, f = Math.min(dpr, max / Math.max(w, h)) * escala; motor.tamanho(Math.max(2, Math.round((w * f) / 2) * 2), Math.max(2, Math.round((h * f) / 2) * 2)); };
   addEventListener('resize', ajustar); ajustar();
   let antes = performance.now();
   function desenhar(dt) {
@@ -311,13 +313,13 @@ async function iniciar() {
     motor.limpar(); motor.passada(cam.position.z < 0 || (g.modo === 'aerea') ? PLANO_SUBIDA : PLANO_VIADUTO, 1, 0, mix(1 - 0.35 * suave(-85, -105, g.z), 0.55, Math.max(alto, perto * 0.5))); fim.uniforms.q.value = Math.floor(g.t * 30) % 97; motor.comp.render();
   }
   function laco(agora) {
-    requestAnimationFrame(laco); const bruto = (agora - antes) / 1000; antes = agora; if (document.hidden || bruto <= 0) return;
+    requestAnimationFrame(laco); if (agora - antes < 13) return; /* em tela de 120 Hz, desenha 60 vezes por segundo */ const bruto = (agora - antes) / 1000; antes = agora; if (document.hidden || bruto <= 0) return;
     desenhar(Math.min(bruto, 0.05));
-    if (bruto < 0.25) { soma += bruto; quadros++; } if (quadros >= 40) {
+    if (bruto < 0.25) { soma += bruto; quadros++; } if (quadros >= (soma > 1 ? 15 : 40)) { // máquina lenta: reage em cerca de um segundo
       // Baixa a nitidez só abaixo de uns 33 quadros por segundo; depois de baixar, espera antes de tentar subir de novo.
       const ms = (soma / quadros) * 1000, e = escala; calma--;
       if (ms > 38 && lento < 0) lento = 0; if (baixou && ms > baixou * 0.93 && ms < 38) { escala = Math.min(1, escala / 0.86); baixou = 0; calma = 60; lento = -60; } // baixar não ajudou (navegador limitado a 30 por economia de bateria): devolve a nitidez
-      else if (baixou = 0, ms > 30) { if (++lento > 1) { baixou = ms; escala = Math.max(0.5, escala * 0.86); calma = 12; lento = 0; } } else { lento = 0; if (ms < 19 && calma < 0) escala = Math.min(1, escala * 1.1); }
+      else if (baixou = 0, ms > 30) { if (++lento > (ms > 50 ? 0 : 1)) { baixou = ms; escala = Math.max(0.4, escala * (ms > 50 ? 0.72 : 0.86)); calma = 12; lento = 0; } } else { lento = 0; if (ms < 19 && calma < 0) escala = Math.min(1, escala * 1.1); }
       if (e !== escala) ajustar(); soma = quadros = 0; $('painel').textContent = `${ms.toFixed(0)} ms · ${gl.domElement.width}×${gl.domElement.height}`; }
   }
   let lento = 0, calma = 0, baixou = 0;

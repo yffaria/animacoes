@@ -1,0 +1,44 @@
+[
+ {
+  "nome": "Virada",
+  "arquivo": "virada",
+  "de": 3.24589,
+  "ate": 53.77221
+ },
+ {
+  "nome": "Alegria",
+  "arquivo": "alegria",
+  "de": 3.95897,
+  "ate": 65.89445
+ },
+ {
+  "nome": "Épica",
+  "arquivo": "epica",
+  "de": 5.30539,
+  "ate": 47.04452
+ },
+ {
+  "nome": "Arcade",
+  "arquivo": "arcade",
+  "de": 3.37567,
+  "ate": 55.97841
+ },
+ {
+  "nome": "Samba",
+  "arquivo": "samba",
+  "de": 4.888,
+  "ate": 81.688
+ },
+ {
+  "nome": "Bossa",
+  "arquivo": "bossa",
+  "de": 6.40379,
+  "ate": 56.93011
+ },
+ {
+  "nome": "Festa",
+  "arquivo": "festa",
+  "de": 4.088,
+  "ate": 36.088
+ }
+]

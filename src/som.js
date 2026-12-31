@@ -10,7 +10,7 @@ export function criarSom() {
     reverb = c.createConvolver(); const ir = c.createBuffer(2, sr * 2.6, sr); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / sr / 0.6); } reverb.buffer = ir; const rg = c.createGain(); rg.gain.value = 0.4; reverb.connect(rg).connect(geral);
     const fonte = (f, q, tipo, v) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = ruido; s.loop = true; b.type = tipo; b.frequency.value = f; b.Q.value = q; a.gain.value = v; s.connect(b).connect(a).connect(geral); s.start(); return a.gain; };
     fonte(170, 0.4, 'lowpass', 0.5); ronco = fonte(110, 0.5, 'lowpass', 0); vento = fonte(620, 0.5, 'bandpass', 0.02); rodas = fonte(1250, 0.8, 'bandpass', 0);
-    musica = criarMusica(c, geral, reverb, ruido); musica.escolher(faixa); setInterval(() => { if (ligado && c.state === 'running') musica.agendar(c.currentTime + 1.4); }, 120);
+    musica = criarMusica(c, geral); musica.escolher(faixa);
     let prox = 0; const notas = [[45, 57, 60, 64], [41, 53, 60, 64], [48, 55, 59, 64], [43, 55, 59, 62]]; let n = 0;
     relogio = setInterval(() => {
       if (!ligado || c.state !== 'running') return; const t = c.currentTime;

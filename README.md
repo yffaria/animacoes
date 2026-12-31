@@ -48,7 +48,7 @@ As alturas, o miolo das quadras e tudo depois da Francisco Sales são aproximado
 | Espaço | não faz nada | pula |
 | E | sobe no arco ou fala com alguém, quando estiver perto | a mesma coisa |
 | Q | olha para trás | a mesma coisa |
-| N | troca a música: Samba, Bossa, Festa ou desligada | a mesma coisa |
+| N | troca a música: Virada, Alegria, Épica, Arcade, Samba, Bossa, Festa ou desligada | a mesma coisa |
 | 1, 2, 3 | escolhem a resposta na conversa | a mesma coisa |
 
 Em cima do arco a visão é em primeira pessoa: W anda, A e D corrigem o equilíbrio, e quem sai da linha cai e recomeça no pé do arco.
@@ -73,4 +73,4 @@ Posições vindas do OpenStreetMap (© colaboradores do OpenStreetMap); alturas 
 O contorno do Parque Municipal, em `src/base.js`, também vem do mapa.
 `versoes/interativo-4/` guarda o código anterior à virada.
 
-`src/musica.js` tem as três músicas, compostas para o projeto e tocadas nota a nota pelo navegador, sem arquivo de áudio.
+As músicas são escritas em `src/composicoes.js` e gravadas em `src/musicas` com `npm run musicas` (usa o Chrome e o `afconvert` do macOS). Virada usa a melodia tradicional "Auld Lang Syne" e Alegria usa o "Hino à Alegria", de Beethoven, ambas em domínio público; as outras são originais.

@@ -87,9 +87,19 @@ comp.addPass(fim);
     gl.setSize(w, h, false); cam.aspect = w / h; quadroRT.setSize(w, h); somaRT.setSize(w, h); espelhoRT.setSize(Math.round(w * 0.42), Math.round(h * 0.42)); comp.setSize(w, h); aoRT.setSize(w >> 1, h >> 1); nebRT.setSize(Math.ceil(w / 3), Math.ceil(h / 3)); junta.material.uniforms.px.value.set(1 / w, 1 / h);
   }
   // Desenha a cena uma vez e soma o resultado ao quadro com o peso dado.
+  // Ao vivo, quem está fora da imagem (ou longe, no reflexo) não é desenhado. Quem está a menos de 14 m fica, por causa da sombra.
+  let gente = null, passo = 0, planoAntes = null; const tela = new THREE.Frustum(), mat = new THREE.Matrix4(), bola = new THREE.Sphere(new THREE.Vector3(), 1.6), posAntes = new THREE.Vector3(1e9, 0, 0);
+  function soQuemAparece(camera, alcance, desenha) {
+    if (!vivo) return desenha(); if (!gente) { gente = []; cena.traverse((o) => { if (o.userData.posar) gente.push(o); }); }
+    camera.updateMatrixWorld(); tela.setFromProjectionMatrix(mat.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const fora = [];
+    for (const o of gente) { if (!o.visible) continue; o.getWorldPosition(bola.center); bola.center.y += 0.9; const d = bola.center.distanceTo(cam.position); if (d > 14 && (d > alcance || !tela.intersectsSphere(bola))) { o.visible = false; fora.push(o); } }
+    desenha(); for (const o of fora) o.visible = true;
+  }
+  // O reflexo é refeito quadro sim, quadro não; ele guarda a própria câmera, então continua no lugar certo.
+  const refletir = (espelho) => { passo++; if (vivo && passo % 2 && planoAntes === espelho && posAntes.distanceTo(cam.position) < 1.5) return; planoAntes = espelho; posAntes.copy(cam.position); soQuemAparece(cam, 32, () => espelhar(espelho)); };
   function passada(espelho, peso, sub, bruma) {
-    agua.sub.value = sub; const nl = postes.n.value; if (vivo) postes.n.value = Math.min(nl, 12); if (vivo && cam.position.y > 48) { gl.setRenderTarget(espelhoRT); gl.setClearColor(0x05060c, 1); gl.clear(); } else espelhar(espelho); /* do alto, o reflexo do asfalto não aparece */ postes.n.value = nl;
-    gl.setRenderTarget(quadroRT); gl.render(cena, cam);
+    agua.sub.value = sub; const nl = postes.n.value; if (vivo) postes.n.value = Math.min(nl, 12); if (vivo && cam.position.y > 48) { gl.setRenderTarget(espelhoRT); gl.setClearColor(0x05060c, 1); gl.clear(); planoAntes = null; } else refletir(espelho); /* do alto, o reflexo do asfalto não aparece */ postes.n.value = nl;
+    gl.setRenderTarget(quadroRT); soQuemAparece(cam, 260, () => gl.render(cena, cam));
     if (vivo) { const v = cantos.material.uniforms; v.iP.value.copy(cam.projectionMatrixInverse); v.mP.value.copy(cam.projectionMatrix); v.px.value.copy(junta.material.uniforms.px.value); gl.setRenderTarget(aoRT); cantos.render(gl); const w = neblina.material.uniforms; w.iP.value.copy(cam.projectionMatrixInverse); w.mM.value.copy(cam.matrixWorld); gl.setRenderTarget(nebRT); neblina.render(gl); }
     const u = junta.material.uniforms; u.peso.value = peso; u.sub.value = sub; u.iP.value.copy(cam.projectionMatrixInverse); u.mP.value.copy(cam.projectionMatrix); u.mM.value.copy(cam.matrixWorld); u.bruma.value = bruma;
     gl.setRenderTarget(somaRT); gl.autoClear = false; junta.render(gl); gl.autoClear = true;

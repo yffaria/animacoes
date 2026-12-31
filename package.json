@@ -6,6 +6,7 @@
     "ver": "node scripts/render.mjs --ver",
     "quadros": "node scripts/render.mjs --quadros",
     "render": "node scripts/render.mjs",
+    "musicas": "node scripts/musicas.mjs",
     "interativo": "node scripts/interativo.mjs"
   },
   "dependencies": {
