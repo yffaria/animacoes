@@ -33,10 +33,6 @@ body:has(#fala:not([hidden])) #dica,body:has(#aviso.ver) #dica{visibility:hidden
 .toque .mouse,body:not(.toque) .dedo,body:not(.toque) #vara{display:none}
 #vara{position:fixed;left:26px;bottom:34px;width:132px;height:132px;border-radius:50%;border:2px solid rgba(255,246,230,.35);background:rgba(21,18,26,.35);touch-action:none}
 #pino{position:absolute;inset:36px;border-radius:50%;background:rgba(255,200,115,.75)}
-#video{position:fixed;right:14px;bottom:14px;width:320px;height:246px;z-index:2;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-#video>:not(button){width:100%;height:200px;border:0;border-radius:6px;background:#000}
-#video button{min-height:40px;padding:0 12px;font-size:14px}
-body[data-modo=inicio] #video{display:none}
 #fim{position:fixed;left:clamp(20px,6vw,72px);bottom:clamp(24px,6vw,64px);opacity:0;animation:surge 1.5s 10.5s forwards}
 #fim h2{margin:0;font-size:clamp(44px,8vw,76px);line-height:1;font-weight:500;text-shadow:0 2px 24px #000}
 #fim p{margin:.4rem 0 1rem;text-shadow:0 1px 10px #000}
@@ -83,37 +79,18 @@ kbd{font:inherit;font-weight:600;color:var(--luz)}
 .toque #ajuda .mouse,body:not(.toque) #ajuda .dedo{display:none}
 #ajuda dt{font-weight:600;color:var(--luz)}
 #ajuda dd{margin:0}
+#ajuda p{margin:0 0 16px}
 body[data-modo=inicio] #menu,body[data-modo=inicio] #ajuda{display:none}
 /* Topo: a missão ocupa a esquerda e os botões a direita; em tela estreita, a missão desce uma linha. */
 @media (max-width:1000px){#missao{top:66px}}
 @media (max-width:480px){#missao{max-width:calc(100vw - 28px);font-size:15px}}
 .toque #dica,.toque #aviso,.toque #fala.grito{bottom:auto;top:160px}
 .toque[data-modo=casa] #aviso,.toque[data-modo=arco] #aviso{top:76px}
-#video{pointer-events:none}
-#video>*{pointer-events:auto}
 body:has(#b-pedir:not([hidden])) :is(#dica,#fala.grito){visibility:hidden}
-/* Vídeo: cada formato de tela tem um lugar que não cobre botão nem conversa. */
-@media (max-width:1380px){body:not(.toque) #video{bottom:90px}}
-@media (max-width:1000px){body:not(.toque) #video{bottom:230px}}
-@media (max-width:480px) and (min-height:481px){
-.toque #video{left:14px;right:auto;top:162px;bottom:auto;width:auto;height:200px;flex-direction:row-reverse;align-items:flex-start}
-.toque #video>:not(button){width:200px}
-.toque:has(#video:not([hidden])) :is(#dica,#aviso,#fala.grito,#b-pedir){left:14px;translate:none;max-width:calc(100vw - 142px)}
-.toque:has(#video:not([hidden])) :is(#dica,#aviso,#fala.grito){top:368px}
-.toque:has(#video:not([hidden])) #b-pedir{bottom:172px}
-.toque:has(#video:not([hidden])):has(#b-pedir:not([hidden])) :is(#dica,#aviso,#fala.grito){visibility:hidden}
-}
 @media (max-height:480px){
 #menu{grid-template-columns:1fr 1fr;width:min(460px,calc(100vw - 28px))}
-body:not(.toque) #video{top:66px;bottom:auto}
-.toque #video{top:66px;bottom:auto;right:128px;width:200px}
-body:has(#video:not([hidden])){--resta:calc(100vw - 366px)}
-.toque:has(#video:not([hidden])){--resta:calc(100vw - 356px)}
-body:has(#video:not([hidden])) :is(#missao,#dica,#aviso,#fala,#fala.grito){left:14px;translate:none;max-width:var(--resta)}
-body:has(#video:not([hidden])) #fala:not(.grito){width:var(--resta);bottom:8px}
-body:has(#video:not([hidden])) #b-pedir{left:14px;translate:none;bottom:90px;max-width:var(--resta)}
-.toque:has(#video:not([hidden])) #b-pedir{left:174px;bottom:14px;max-width:calc(100vw - 516px)}
 body:has(#fala:not([hidden]):not(.grito)) #missao{visibility:hidden}
+.toque #b-pedir{bottom:14px}
 }
 </style>
 </head>
@@ -143,6 +120,7 @@ body:has(#fala:not([hidden]):not(.grito)) #missao{visibility:hidden}
 </nav>
 <div id="menu" hidden>
   <button id="b-musica">Música: Virada</button>
+  <button id="b-minha">Tocar minha música</button>
   <button id="b-som" aria-pressed="true">Som ligado</button>
   <button id="b-camera">Vista aérea</button>
   <button id="b-ajuda">Como jogar</button>
@@ -152,9 +130,10 @@ body:has(#fala:not([hidden]):not(.grito)) #missao{visibility:hidden}
   <h2 id="t-ajuda">Como jogar</h2>
   <dl class="mouse"><dt>W A D ou setas</dt><dd>andar</dd><dt>Shift</dt><dd>apressar o passo</dd><dt>Mouse</dt><dd>arrastar olha em volta, a roda aproxima</dd><dt>Q</dt><dd>olhar para trás</dd><dt>S</dt><dd>pegar ou guardar o skate; no apartamento, andar para trás</dd><dt>A e espaço</dt><dd>no skate, remar e pular</dd><dt>E</dt><dd>falar com alguém ou subir no arco</dd><dt>P</dt><dd>andar sozinho até o prédio</dd><dt>C</dt><dd>vista aérea</dd><dt>N e M</dt><dd>trocar a música, ligar ou desligar o som</dd></dl>
   <dl class="dedo"><dt>Círculo</dt><dd>andar; no skate, dar a direção</dd><dt>Arrastar a tela</dt><dd>olhar em volta</dd><dt>Dois dedos</dt><dd>aproximar ou afastar</dd><dt>Virar</dt><dd>olhar para trás</dd><dt>Remar e Pular</dt><dd>aparecem quando você está no skate</dd></dl>
+  <p>“Tocar minha música”, no menu, usa um arquivo de áudio seu. Ele fica só neste aparelho e não é enviado para lugar nenhum.</p>
   <button id="b-entendi">Entendi</button>
 </section>
-<div id="video" hidden><button id="b-fechar">Fechar vídeo</button><div></div></div>
+<input id="arquivo" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" hidden>
 <div id="manobras" class="dedo" hidden><button id="b-pular">Pular</button><button id="b-remar">Remar</button></div>
 <div id="missao"><span id="objetivo" role="status"></span><span id="rumo" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1 17 18 10 14 3 18Z" fill="currentColor"/></svg><span></span></span></div>
 <button id="b-pedir" hidden></button>

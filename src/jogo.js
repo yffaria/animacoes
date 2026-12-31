@@ -4,7 +4,7 @@ import { criarCena, PORTAO, TORRES, subidaRampa } from './cena.js';
 import { criarPessoa, PASSADA } from './personagem.js';
 import { criarMotor } from './motor.js';
 import { criarSom } from './som.js';
-import { criarVideo, NOME_VIDEO } from './video.js';
+import { guardar, lembrar } from './minhamusica.js';
 import { criarVida } from './vida.js';
 import { criarCasa } from './casa.js';
 import { criarFesta, BARES } from './festa.js';
@@ -84,7 +84,7 @@ async function iniciar() {
   const g = { x: 6, z: 131, r: 0, dist: 0, vel: 0, anda: 0, modo: 'inicio', sozinho: false, janela: 0, chegou: 0, t: 0, skate: false };
   const orb = { yaw: 0, pitch: 0.1, dist: 5.2, solta: 0 }, aer = { yaw: 2.6, pitch: 0.5, dist: 150 };
   const camP = new THREE.Vector3(), camO = new THREE.Vector3(), teclas = new Set(), vara = { x: 0, y: 0 }; let firme = false;
-  const som = criarSom({ externa: NOME_VIDEO, primeiro: !toque }); // no celular o navegador costuma barrar vídeo que começa sozinho
+  const som = criarSom();
   // ---- Skate: sai da mochila e volta para ela.
   function alternarSkate(liga = !g.skate) {
     if (liga === g.skate || (liga && (A.fase || g.modo === 'inicio' || g.modo === 'arco' || g.chegou || g.x > 9.3))) return;
@@ -210,17 +210,19 @@ async function iniciar() {
   $('b-virar').onclick = virar; $('b-pedir').onclick = () => { pedir(); $('b-pedir').blur(); };
   $('b-luz').onclick = apagar; $('b-fora').onclick = sairDeCasa;
   const escreverMusica = () => { $('b-musica').innerHTML = `Música: ${som.musica}${toque ? '' : ' <kbd>N</kbd>'}`; }; escreverMusica();
-  const video = criarVideo($('video'), { avisar, falhou: () => { avisar('O vídeo não abriu. Passei para a próxima música.', 5); $('b-musica').click(); } }), verVideo = () => video.mostrar(som.externa, $('b-som').getAttribute('aria-pressed') === 'true');
+  // ---- Música da própria pessoa: o arquivo não sai do aparelho.
+  $('b-minha').onclick = () => $('arquivo').click();
+  $('arquivo').onchange = async () => { const f = $('arquivo').files[0]; $('arquivo').value = ''; if (!f) return; if ($('b-som').getAttribute('aria-pressed') === 'false') $('b-som').click(); som.ligar(); const ok = await som.minhaMusica(f); escreverMusica(); abrirMenu(false); if (!ok) return avisar('Este navegador não conseguiu tocar esse arquivo. Tente um MP3 ou M4A.', 6); avisar(await guardar(f) ? 'Tocando a sua música. Ela fica guardada só neste aparelho.' : 'Tocando a sua música só nesta visita.', 6); };
+  lembrar().then((f) => { if (f && g.modo === 'inicio') { som.minhaMusica(f); escreverMusica(); } });
   // ---- Menu e ajuda
   const abrirMenu = (on) => { const tinha = $('menu').contains(document.activeElement); $('menu').hidden = !on; $('b-menu').setAttribute('aria-expanded', on); if (on) $('b-musica').focus({ focusVisible: false }); else if (tinha) $('b-menu').focus({ focusVisible: false }); };
   const abrirAjuda = (on) => { $('ajuda').hidden = !on; if (on) { abrirMenu(false); teclas.clear(); $('b-entendi').focus(); } else $('b-entendi').blur(); };
   $('b-menu').onclick = () => abrirMenu($('menu').hidden); $('b-ajuda').onclick = () => abrirAjuda(true); $('b-entendi').onclick = () => abrirAjuda(false); tela.addEventListener('pointerdown', () => abrirMenu(false));
-  $('b-inicio').onclick = () => { abrirMenu(false); comecarEm('viaduto'); modoCam('inicio'); video.mostrar(false, false); document.querySelector('[data-inicio]').focus({ focusVisible: false }); };
+  $('b-inicio').onclick = () => { abrirMenu(false); comecarEm('viaduto'); modoCam('inicio'); document.querySelector('[data-inicio]').focus({ focusVisible: false }); };
   addEventListener('keydown', (e) => { if (e.code === 'Escape') { if (!$('ajuda').hidden) abrirAjuda(false); else if (!$('menu').hidden) abrirMenu(false); } });
-  $('b-fechar').onclick = () => $('b-musica').click();
-  $('b-musica').onclick = () => { som.trocarMusica(); if ($('b-som').getAttribute('aria-pressed') === 'false') $('b-som').click(); som.ligar(); escreverMusica(); verVideo(); $('b-musica').blur(); };
-  $('b-som').onclick = () => { const on = som.alternar(); $('b-som').textContent = on ? 'Som ligado' : 'Som desligado'; $('b-som').setAttribute('aria-pressed', on); verVideo(); };
-  for (const b of document.querySelectorAll('[data-inicio]')) b.onclick = () => { comecarEm(b.dataset.inicio); if ($('b-som').getAttribute('aria-pressed') === 'true') som.ligar(); verVideo(); $('dica').classList.remove('some'); b.blur(); };
+  $('b-musica').onclick = () => { som.trocarMusica(); if ($('b-som').getAttribute('aria-pressed') === 'false') $('b-som').click(); som.ligar(); escreverMusica(); $('b-musica').blur(); };
+  $('b-som').onclick = () => { const on = som.alternar(); $('b-som').textContent = on ? 'Som ligado' : 'Som desligado'; $('b-som').setAttribute('aria-pressed', on); };
+  for (const b of document.querySelectorAll('[data-inicio]')) b.onclick = () => { comecarEm(b.dataset.inicio); if ($('b-som').getAttribute('aria-pressed') === 'true') som.ligar(); $('dica').classList.remove('some'); b.blur(); };
   for (const b of document.querySelectorAll('#barra button')) b.addEventListener('click', () => b.blur());
 
   // ---- Trajeto automático até a porta
@@ -313,7 +315,7 @@ async function iniciar() {
     const alto = camP.y > 28; cena.userData.fluxo.visible = alto; cena.userData.fluxo.material.uniforms.tempo.value = g.t; som.altura(g.modo === 'casa' ? 0 : limitar((camP.y - 10) / 80));
     janelaCasa.acender(g.janela);
     acontecer(missao.passo(dt, g.t, g, g.modo === 'seguir' && !A.fase && !C.fase && !g.chegou)); escreverMissao(); const alvoP = g.modo === 'seguir' && !A.fase && !C.fase && !missao.conversa ? missao.perto(g) : null, chave = alvoP ? missao.convite(alvoP) : ''; if (chave !== convite) { convite = chave; $('b-pedir').hidden = !chave; if (chave) $('b-pedir').innerHTML = toque ? chave : `${chave} <kbd>E</kbd>`; }
-    festa.passo(dt, g.t, g, cam, som, gl.domElement.height, g.modo === 'casa'); const dp = Math.hypot(camP.x - limitar(camP.x, FIM, -34), camP.z + 6, camP.y); mostrarRumo(); som.volumeMusica(g.modo === 'casa' ? 0.55 : 1); video.volume(g.modo === 'casa' ? 0.55 : 1); som.batuque(g.modo === 'casa' ? 0.03 : 0.42 / (1 + (dp / 22) ** 2)); fim.uniforms.beb.value = g.modo === 'seguir' || g.modo === 'arco' ? missao.beb * (calmo ? 0.4 : 1) : 0; fim.uniforms.tb.value = g.t;
+    festa.passo(dt, g.t, g, cam, som, gl.domElement.height, g.modo === 'casa'); const dp = Math.hypot(camP.x - limitar(camP.x, FIM, -34), camP.z + 6, camP.y); mostrarRumo(); som.volumeMusica(g.modo === 'casa' ? 0.55 : 1); som.batuque(g.modo === 'casa' ? 0.03 : 0.42 / (1 + (dp / 22) ** 2)); fim.uniforms.beb.value = g.modo === 'seguir' || g.modo === 'arco' ? missao.beb * (calmo ? 0.4 : 1) : 0; fim.uniforms.tb.value = g.t;
   }
 
   // ---- Resolução: sobe e desce sozinha para manter o movimento fluido.
@@ -341,6 +343,6 @@ async function iniciar() {
   let lento = 0, calma = 0, baixou = 0;
   gl.setRenderTarget(motor.rts.quadroRT); await gl.compileAsync(cena, cam); gl.setRenderTarget(null); casa.g.visible = false;
   g.x = 6; g.z = 131; orb.yaw = -0.12; botoes(); if (location.hash === '#painel') $('painel').hidden = false;
-  desenhar(0.016); window.jogo = { som, video, gl, motor, cena, focos, postes, ajustar, por: (e) => { escala = e; ajustar(); },  g, orb, aer, desenhar, comecarEm, modoCam, teclas, livre, frota, vida, cam, A, piloto, alternarSkate, subirNoArco, C, casa, festa, missao, BARES, descem, virar, pedir, responder, entrarEmCasa, sairDeCasa, apagar }; $('carga').hidden = true; $('inicios').hidden = false; $('inicio').classList.add('pronto'); requestAnimationFrame(laco);
+  desenhar(0.016); window.jogo = { som, gl, motor, cena, focos, postes, ajustar, por: (e) => { escala = e; ajustar(); },  g, orb, aer, desenhar, comecarEm, modoCam, teclas, livre, frota, vida, cam, A, piloto, alternarSkate, subirNoArco, C, casa, festa, missao, BARES, descem, virar, pedir, responder, entrarEmCasa, sairDeCasa, apagar }; $('carga').hidden = true; $('inicios').hidden = false; $('inicio').classList.add('pronto'); requestAnimationFrame(laco);
 }
 iniciar().catch((e) => { console.error(e); $('carga').textContent = 'Este navegador não conseguiu abrir a cena 3D. Tente no Chrome, Edge ou Safari atualizado, com aceleração gráfica ligada.'; });

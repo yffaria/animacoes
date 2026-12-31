@@ -48,7 +48,7 @@ As alturas, o miolo das quadras e tudo depois da Francisco Sales são aproximado
 | Espaço | não faz nada | pula |
 | E | sobe no arco ou fala com alguém, quando estiver perto | a mesma coisa |
 | Q | olha para trás | a mesma coisa |
-| N | troca a música: Calvin Harris (player do YouTube), Virada, Alegria, Épica, Arcade, Samba, Bossa, Festa ou desligada | a mesma coisa |
+| N | troca a música: Virada, Alegria, Épica, Arcade, Samba, Bossa, Festa ou desligada | a mesma coisa |
 | 1, 2, 3 | escolhem a resposta na conversa | a mesma coisa |
 
 Em cima do arco a visão é em primeira pessoa: W anda, A e D corrigem o equilíbrio, e quem sai da linha cai e recomeça no pé do arco.
@@ -73,4 +73,4 @@ Posições vindas do OpenStreetMap (© colaboradores do OpenStreetMap); alturas 
 O contorno do Parque Municipal, em `src/base.js`, também vem do mapa.
 `versoes/interativo-4/` guarda o código anterior à virada.
 
-As músicas são escritas em `src/composicoes.js` e gravadas em `src/musicas` com `npm run musicas` (usa o Chrome e o `afconvert` do macOS). Virada usa a melodia tradicional "Auld Lang Syne" e Alegria usa o "Hino à Alegria", de Beethoven, ambas em domínio público; as outras são originais. `src/video.js` abre o clipe oficial de "Feel So Close" no player do YouTube; nenhum arquivo dessa música fica no projeto, e ela só toca com o site aberto por http ou https.
+As músicas são escritas em `src/composicoes.js` e gravadas em `src/musicas` com `npm run musicas` (usa o Chrome e o `afconvert` do macOS). Virada usa a melodia tradicional "Auld Lang Syne" e Alegria usa o "Hino à Alegria", de Beethoven, ambas em domínio público; as outras são originais. "Tocar minha música", no menu, usa um arquivo de áudio da pessoa, guardado só no navegador dela (`src/minhamusica.js`).

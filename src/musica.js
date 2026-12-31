@@ -7,7 +7,11 @@ export function criarMusica(c, saida) {
   const geral = c.createGain(); geral.connect(saida); let pedido = 0, som = null, ambiente = null;
   return {
     async escolher(k) {
-      const p = ++pedido; if (som) { const { s, a } = som; a.gain.setTargetAtTime(0, c.currentTime, 0.12); s.stop(c.currentTime + 1); som = null; } if (k < 0) return;
+      const p = ++pedido; if (som) { const { s, a, el } = som; a.gain.setTargetAtTime(0, c.currentTime, 0.12); if (el) setTimeout(() => { el.pause(); s.disconnect(); }, 800); else s.stop(c.currentTime + 1); som = null; } if (k < 0) return true;
+      if (k instanceof Blob) { // arquivo da pessoa: toca enquanto lê, sem abrir a música inteira na memória
+        const url = URL.createObjectURL(k), el = new Audio(url), s = c.createMediaElementSource(el), a = c.createGain(); el.loop = true; a.gain.value = 0.75; s.connect(a).connect(geral); som = { s, a, el };
+        try { await el.play(); return true; } catch (e) { return p !== pedido || e.name === 'AbortError'; }
+      }
       const F = FAIXAS[k], b = await fetch(ARQ[F.arquivo]).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((x) => c.decodeAudioData(x)).catch(() => null); if (!b || p !== pedido) return; // sem rede, ou trocaram de música durante a leitura
       const s = c.createBufferSource(), a = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = F.de; s.loopEnd = F.ate; a.gain.value = 0.75; s.connect(a).connect(geral); s.start(c.currentTime + 0.08, F.de); som = { s, a };
     },
