@@ -24,7 +24,11 @@ function criarAmbulante(cena) {
   cena.add(g); return { g, pose, x: 0, z: 0 };
 }
 
-const GRITOS = ['Olha a gelada! Cerveja trincando!', 'Cerveja, cerveja! Geladinha, geladinha!', 'Ô, freguês! Latinha no gelo, é aqui!'];
+// Jeito de ambulante do Rio: chama todo mundo de paizão, chefia e padrinho, canta o preço e nunca perde a venda.
+const GRITOS = [
+  'Ô, paizããão! Cervejinha gelada?', 'Olha a cerveja, olha a gelada! Tá trincando, chefia!', 'Fala, meu patrão! Latinha estupidamente gelada, é só chegar!',
+  'Cerveja, cerveja, cerveja! Quem pede uma, pede duas!', 'Chega mais, diretoria! Hoje é virada, ninguém fica de bico seco!', 'Ô, padrinho! Tá quente aí? Aqui tá um gelo!',
+];
 
 export function criarMissao(cena, corpos) {
   const [a, b] = corpos, naBoca = latinha(), naMao = latinha(); a.userData.tronco.add(naBoca); naMao.position.set(-0.03, -0.31, -0.03); b.userData.maos[1].add(naMao);
@@ -45,11 +49,11 @@ export function criarMissao(cena, corpos) {
 
   // Cada fala tem quem diz, o texto e as respostas possíveis; o valor da resposta é a próxima fala.
   const tchau = ['Agora não', null], FALAS = {
-    preco: () => ({ quem: 'Vendedor', texto: M.latas ? 'Voltou, freguês! Mais uma? Para você é R$ 8.' : 'Boa noite, freguês! Latinha trincando, saiu do gelo agora. É R$ 10.', opcoes: M.latas ? [['Me vê mais uma', 'compra8'], tchau] : [['Quero uma', 'compra10'], ['R$ 10? Faz por R$ 6?', 'pechincha'], tchau] }),
-    pechincha: () => ({ quem: 'Vendedor', texto: 'Seis não paga nem o gelo, uai! Mas é virada de ano: faço por R$ 8 e não se fala mais nisso.', opcoes: [['Fechado, R$ 8', 'compra8'], tchau] }),
+    preco: () => ({ quem: 'Vendedor', texto: M.latas ? 'Olha ele aí, paizão! Voltou, né? Sabia! Pra tu, que já é da casa, sai a oito.' : 'Ô, paizããão! Cervejinha gelada? Vim lá do Rio só pra salvar a tua virada! Latinha trincando, dez reais na minha mão.', opcoes: M.latas ? [['Me vê mais uma', 'compra8'], tchau] : [['Quero uma', 'compra10'], ['R$ 10? Faz por R$ 6?', 'pechincha'], tchau] }),
+    pechincha: () => ({ quem: 'Vendedor', texto: 'Seis?! Que isso, meu patrão, aí tu me quebra! Seis não paga nem o gelo! Mas gostei de tu, chefia: faço a oito e tamo junto, fechou?', opcoes: [['Fechado, R$ 8', 'compra8'], tchau] }),
   };
   M.falar = (p) => {
-    M.origem = p; if (p.tipo === 'vende') { M.conversa = M.lata ? { quem: 'Vendedor', texto: 'Termina essa primeiro, freguês! Eu não saio daqui.', opcoes: [['Combinado', null]] } : FALAS.preco(); return M.conversa; }
+    M.origem = p; if (p.tipo === 'vende') { M.conversa = M.lata ? { quem: 'Vendedor', texto: 'Calma, paizão! Mata essa primeiro, que esquentar cerveja é pecado. Tô aqui a noite toda!', opcoes: [['Combinado', null]] } : FALAS.preco(); return M.conversa; }
     if (p.tipo === 'agua') return (M.conversa = { quem: 'Ambulante', texto: 'Cerveja acabou, só tenho água. Lá na Sapucaí tem um vendedor com o isopor cheio: vá até o fim do viaduto e vire à esquerda.', opcoes: [['Valeu!', null]] });
     M.falou.add(p.i); return (M.conversa = { quem: nome(p.nome), texto: `${['Aqui só sobrou quente.', 'O freezer pifou bem hoje!', 'Vendi a última agora.'][p.i % 3]} Mas tem um vendedor de isopor ${vende.x < p.x ? 'mais para o fundo da rua, do lado do palco.' : 'mais para trás, do lado da avenida.'}`, opcoes: [['Valeu!', null]] });
   };
@@ -73,7 +77,7 @@ export function criarMissao(cena, corpos) {
   M.passo = (dt, t, g, livre) => {
     const eventos = []; if (M.conversa && longe(g, M.origem) > (M.origem.tipo === 'bar' ? 9 : 3.6)) { M.conversa = null; eventos.push('fechou'); }
     // Voz do vendedor: mais longe, mais espaçada.
-    const d = longe(g, vende); M.prox -= dt; if (livre && !M.conversa && !M.lata && d > 3 && d < 75 && g.x < -11 && M.prox <= 0) { M.prox = d > 30 ? 11 : 8; eventos.push({ grito: GRITOS[M.n++ % 3], x: vende.x, z: vende.z, d }); }
+    const d = longe(g, vende); M.prox -= dt; if (livre && !M.conversa && !M.lata && d > 3 && d < 75 && g.x < -11 && M.prox <= 0) { M.prox = d > 30 ? 11 : 8; eventos.push({ grito: GRITOS[M.n++ % GRITOS.length], x: vende.x, z: vende.z, d }); }
     if (d < 90) { let y = Math.atan2(vende.x - g.x, vende.z - g.z) + Math.PI / 2; y = Math.atan2(Math.sin(y), Math.cos(y)); vende.pose(d < 9 ? limitar(y, -1.1, 1.1) : 0.25 * Math.sin(t * 0.7), 0.07 * Math.sin(t * 2.2)); }
     vende.g.visible = d < 170;
     if (M.lata && livre && !g.skate) {

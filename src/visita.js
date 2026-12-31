@@ -2,7 +2,7 @@
 // Fora do site publicado, ou com #semregistro no endereço, nada é enviado.
 const minutos = (s) => (s < 60 ? `${Math.round(s)} s` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`);
 export function criarVisita({ toque, local = location, enviar = (corpo) => navigator.sendBeacon('/', new Blob([corpo], { type: 'application/x-www-form-urlencoded' })) }) {
-  const ligado = /^https:$/.test(local.protocol) && local.hostname.endsWith('.netlify.app') && !local.hash.includes('semregistro');
+  const ligado = /^https:$/.test(local.protocol) && local.hostname.endsWith('.netlify.app') && !local.hash.includes('semregistro') && window.top === window; // a miniatura do site no painel do Netlify não é visita
   const id = Math.random().toString(36).slice(2, 8), feitos = [], V = { tempo: 0, metros: 0, parte: 0, mandado: '' }; let ax = 0, az = 0, latas = 0, comecou = false;
   const fez = (t) => { if (!feitos.includes(t)) feitos.push(t); };
   const resumo = () => (comecou ? feitos.join(', ') || 'começou e ficou parado' : 'abriu a página e não começou');
