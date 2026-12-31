@@ -167,7 +167,14 @@ async function iniciar() {
   const pedir = () => { const p = missao.perto(g); if (!p || g.modo !== 'seguir' || missao.conversa) return; if (!g.skate) g.r = Math.atan2(g.x - p.x, g.z - p.z); mostrarFala(missao.falar(p)); som.clique(); escreverMissao(); };
   const lado = (x, z) => { let a = Math.atan2(g.x - x, g.z - z) - orb.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(a) < 0.6 ? 'à frente' : Math.abs(a) > 2.4 ? 'atrás de você' : a > 0 ? 'à esquerda' : 'à direita'; };
   const acontecer = (l) => { for (const e of l) { if (e === 'fechou') mostrarFala(null); else if (e === 'gole') som.gole(); else if (e === 'acabou') avisar('Acabou a latinha. Tente andar em linha reta agora.', 6); else mostrarFala({ quem: `Voz ${lado(e.x, e.z)}, a uns ${Math.max(5, Math.round(e.d / 5) * 5)} m`, texto: `“${e.grito}”` }); } if (g.t > sumeFala) { sumeFala = 1e9; mostrarFala(null); } };
-  let escrito = ''; const escreverMissao = () => { const t = missao.texto(); if (t !== escrito) $('missao').innerHTML = escrito = t; };
+  let escrito = ''; const escreverMissao = () => { const t = missao.texto(); if (t !== escrito) $('objetivo').innerHTML = escrito = t; };
+  // Seta e distância da missão, em relação a para onde a câmera olha.
+  let rumoEm = 0; const olhar = new THREE.Vector3(), mostrarRumo = () => {
+    if (g.t < rumoEm) return; rumoEm = g.t + 0.15; const some = g.modo !== 'seguir' && g.modo !== 'aerea' || g.chegou; $('rumo').hidden = !!some; if (some) return;
+    const r = missao.rumo(g); cam.getWorldDirection(olhar); let a = Math.atan2(g.x - r.p.x, g.z - r.p.z) - Math.atan2(-olhar.x, -olhar.z); a = Math.atan2(Math.sin(a), Math.cos(a));
+    const onde = Math.abs(a) < 0.5 ? 'em frente' : Math.abs(a) > 2.5 ? 'atrás de você' : a > 0 ? 'à esquerda' : 'à direita', t = `${r.nome}: ${Math.max(5, Math.round(r.d / 5) * 5)} m, ${onde}`;
+    $('rumo').firstElementChild.style.transform = `rotate(${-a}rad)`; if ($('rumo').lastElementChild.textContent !== t) $('rumo').lastElementChild.textContent = t;
+  };
   function botoes() { $('b-virar').hidden = !!g.chegou || !!C.fase || g.modo === 'arco'; $('b-virar').innerHTML = toque ? 'Virar' : 'Olhar para trás <kbd>Q</kbd>'; $('b-luz').hidden = $('b-fora').hidden = C.fase !== 'livre'; const cl = C.on ? 'Apagar a luz' : 'Acender a luz'; $('b-luz').innerHTML = toque ? cl : `${cl} <kbd>L</kbd>`; $('b-skate').textContent = g.skate ? 'Guardar o skate' : 'Pegar o skate'; $('b-skate').setAttribute('aria-pressed', g.skate); $('b-skate').hidden = !!g.chegou || !!C.fase; $('manobras').hidden = !g.skate || !!g.chegou; const conv = g.modo === 'arco' ? 'Descer do arco' : 'Andar por cima do arco'; $('b-arco').innerHTML = toque ? conv : `${conv} <kbd>E</kbd>`; $('b-camera').textContent = g.modo === 'aerea' ? 'Ver de perto' : 'Vista aérea'; $('b-camera').hidden = !!g.chegou || !!C.fase; $('b-sozinho').textContent = g.sozinho ? 'Assumir o controle' : 'Andar até o prédio'; $('b-sozinho').setAttribute('aria-pressed', g.sozinho); $('b-sozinho').hidden = !!g.chegou || !!C.fase; $('fim').hidden = g.modo !== 'aerea' || !g.chegou; }
 
   // ---- Controles
@@ -196,7 +203,7 @@ async function iniciar() {
   const base = $('vara'), pino = $('pino'), puxa = (e) => { const r = base.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } vara.x = x; vara.y = y; pino.style.transform = `translate(${x * R * 0.6}px,${y * R * 0.6}px)`; g.sozinho = false; botoes(); $('dica').classList.add('some'); };
   base.addEventListener('pointerdown', (e) => { base.setPointerCapture(e.pointerId); puxa(e); }); base.addEventListener('pointermove', (e) => { if (base.hasPointerCapture(e.pointerId)) puxa(e); });
   for (const n of ['pointerup', 'pointercancel']) base.addEventListener(n, () => { vara.x = vara.y = 0; pino.style.transform = ''; });
-  $('b-camera').onclick = () => modoCam(g.modo === 'aerea' ? 'seguir' : 'aerea');
+  $('b-camera').onclick = () => { abrirMenu(false); modoCam(g.modo === 'aerea' ? 'seguir' : 'aerea'); };
   $('b-sozinho').onclick = () => { g.sozinho = !g.sozinho; if (g.sozinho) $('dica').classList.add('some'); botoes(); };
   $('b-remar').addEventListener('pointerdown', remar); $('b-pular').addEventListener('pointerdown', pular);
   $('b-skate').onclick = () => alternarSkate(); $('b-arco').onclick = () => (g.modo === 'arco' ? sairDoArco() : subirNoArco()); $('b-arco').addEventListener('click', () => $('b-arco').blur());
@@ -204,6 +211,12 @@ async function iniciar() {
   $('b-luz').onclick = apagar; $('b-fora').onclick = sairDeCasa;
   const escreverMusica = () => { $('b-musica').innerHTML = `Música: ${som.musica}${toque ? '' : ' <kbd>N</kbd>'}`; }; escreverMusica();
   const video = criarVideo($('video'), { avisar, falhou: () => { avisar('O vídeo não abriu. Passei para a próxima música.', 5); $('b-musica').click(); } }), verVideo = () => video.mostrar(som.externa, $('b-som').getAttribute('aria-pressed') === 'true');
+  // ---- Menu e ajuda
+  const abrirMenu = (on) => { const tinha = $('menu').contains(document.activeElement); $('menu').hidden = !on; $('b-menu').setAttribute('aria-expanded', on); if (on) $('b-musica').focus({ focusVisible: false }); else if (tinha) $('b-menu').focus({ focusVisible: false }); };
+  const abrirAjuda = (on) => { $('ajuda').hidden = !on; if (on) { abrirMenu(false); teclas.clear(); $('b-entendi').focus(); } else $('b-entendi').blur(); };
+  $('b-menu').onclick = () => abrirMenu($('menu').hidden); $('b-ajuda').onclick = () => abrirAjuda(true); $('b-entendi').onclick = () => abrirAjuda(false); tela.addEventListener('pointerdown', () => abrirMenu(false));
+  $('b-inicio').onclick = () => { abrirMenu(false); comecarEm('viaduto'); modoCam('inicio'); video.mostrar(false, false); document.querySelector('[data-inicio]').focus({ focusVisible: false }); };
+  addEventListener('keydown', (e) => { if (e.code === 'Escape') { if (!$('ajuda').hidden) abrirAjuda(false); else if (!$('menu').hidden) abrirMenu(false); } });
   $('b-fechar').onclick = () => $('b-musica').click();
   $('b-musica').onclick = () => { som.trocarMusica(); if ($('b-som').getAttribute('aria-pressed') === 'false') $('b-som').click(); som.ligar(); escreverMusica(); verVideo(); $('b-musica').blur(); };
   $('b-som').onclick = () => { const on = som.alternar(); $('b-som').textContent = on ? 'Som ligado' : 'Som desligado'; $('b-som').setAttribute('aria-pressed', on); verVideo(); };
@@ -300,7 +313,7 @@ async function iniciar() {
     const alto = camP.y > 28; cena.userData.fluxo.visible = alto; cena.userData.fluxo.material.uniforms.tempo.value = g.t; som.altura(g.modo === 'casa' ? 0 : limitar((camP.y - 10) / 80));
     janelaCasa.acender(g.janela);
     acontecer(missao.passo(dt, g.t, g, g.modo === 'seguir' && !A.fase && !C.fase && !g.chegou)); escreverMissao(); const alvoP = g.modo === 'seguir' && !A.fase && !C.fase && !missao.conversa ? missao.perto(g) : null, chave = alvoP ? missao.convite(alvoP) : ''; if (chave !== convite) { convite = chave; $('b-pedir').hidden = !chave; if (chave) $('b-pedir').innerHTML = toque ? chave : `${chave} <kbd>E</kbd>`; }
-    festa.passo(dt, g.t, g, cam, som, gl.domElement.height, g.modo === 'casa'); const dp = Math.hypot(camP.x - limitar(camP.x, FIM, -34), camP.z + 6, camP.y); som.volumeMusica(g.modo === 'casa' ? 0.55 : 1); video.volume(g.modo === 'casa' ? 0.55 : 1); som.batuque(g.modo === 'casa' ? 0.03 : 0.42 / (1 + (dp / 22) ** 2)); fim.uniforms.beb.value = g.modo === 'seguir' || g.modo === 'arco' ? missao.beb * (calmo ? 0.4 : 1) : 0; fim.uniforms.tb.value = g.t;
+    festa.passo(dt, g.t, g, cam, som, gl.domElement.height, g.modo === 'casa'); const dp = Math.hypot(camP.x - limitar(camP.x, FIM, -34), camP.z + 6, camP.y); mostrarRumo(); som.volumeMusica(g.modo === 'casa' ? 0.55 : 1); video.volume(g.modo === 'casa' ? 0.55 : 1); som.batuque(g.modo === 'casa' ? 0.03 : 0.42 / (1 + (dp / 22) ** 2)); fim.uniforms.beb.value = g.modo === 'seguir' || g.modo === 'arco' ? missao.beb * (calmo ? 0.4 : 1) : 0; fim.uniforms.tb.value = g.t;
   }
 
   // ---- Resolução: sobe e desce sozinha para manter o movimento fluido.

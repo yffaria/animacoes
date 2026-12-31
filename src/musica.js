@@ -8,7 +8,7 @@ export function criarMusica(c, saida) {
   return {
     async escolher(k) {
       const p = ++pedido; if (som) { const { s, a } = som; a.gain.setTargetAtTime(0, c.currentTime, 0.12); s.stop(c.currentTime + 1); som = null; } if (k < 0) return;
-      const F = FAIXAS[k], b = await c.decodeAudioData(Uint8Array.from(atob(ARQ[F.arquivo]), (x) => x.charCodeAt(0)).buffer); if (p !== pedido) return; // trocaram de música durante a leitura
+      const F = FAIXAS[k], b = await fetch(ARQ[F.arquivo]).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((x) => c.decodeAudioData(x)).catch(() => null); if (!b || p !== pedido) return; // sem rede, ou trocaram de música durante a leitura
       const s = c.createBufferSource(), a = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = F.de; s.loopEnd = F.ate; a.gain.value = 0.75; s.connect(a).connect(geral); s.start(c.currentTime + 0.08, F.de); som = { s, a };
     },
     volume(k) { if (k !== ambiente) { ambiente = k; geral.gain.setTargetAtTime(k, c.currentTime, 0.5); } },

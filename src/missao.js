@@ -61,6 +61,15 @@ export function criarMissao(cena, corpos) {
     if (M.lata) return `<b>Missão cumprida!</b> ${GOLES - M.bebido > 1 ? `Restam ${GOLES - M.bebido} goles` : 'Último gole'}`;
     return M.beb > 0.08 ? '<b>Missão cumprida!</b> Você está tonto, ande com calma' : '<b>Missão cumprida!</b> Feliz ano novo!';
   };
+  // Próximo ponto do caminho e quanto falta até o destino, contando as curvas.
+  const ESQUINA = { x: -11, z: -4.4 }, PORTA = { x: 8.1, z: -113 };
+  M.rumo = (g) => {
+    const naRua = g.x < -9.5, some = (...l) => l.reduce((s, p, i) => s + (i ? longe(l[i - 1], p) : longe(g, p)), 0);
+    if (M.fase === 'procura') return naRua ? { nome: 'Vendedor', p: vende, d: some(vende) } : { nome: 'Sapucaí', p: ESQUINA, d: some(ESQUINA) };
+    if (!naRua && g.z < -110 && Math.abs(g.z - PORTA.z) < (g.x < 14 ? 1.5 : 0.6)) { const p = { x: g.x < 13 ? 14 : 17.6, z: PORTA.z }; return { nome: 'Portaria', p, d: some(p) }; } // alinhado com o portão: agora é entrar
+    if (g.x > 9.3) { const p = { x: Math.min(g.x, 13.5), z: PORTA.z }; return { nome: 'Portaria', p, d: some(p) }; }
+    return naRua ? { nome: 'Prédio', p: { x: -7, z: -4.4 }, d: some({ x: -7, z: -4.4 }, PORTA) } : { nome: 'Prédio', p: PORTA, d: some(PORTA) };
+  };
   M.passo = (dt, t, g, livre) => {
     const eventos = []; if (M.conversa && longe(g, M.origem) > (M.origem.tipo === 'bar' ? 9 : 3.6)) { M.conversa = null; eventos.push('fechou'); }
     // Voz do vendedor: mais longe, mais espaçada.

@@ -30,8 +30,6 @@ body:not([data-modo=inicio]) #inicio,body[data-modo=inicio] #barra,body[data-mod
 #dica{position:fixed;left:50%;bottom:28px;translate:-50% 0;margin:0;padding:10px 18px;width:max-content;max-width:calc(100vw - 32px);border-radius:6px;background:rgba(21,18,26,.76);text-align:center;transition:opacity 1.2s 3s;pointer-events:none}
 #dica.some{opacity:0}
 body:has(#fala:not([hidden])) #dica,body:has(#aviso.ver) #dica{visibility:hidden}
-.toque #dica{bottom:auto;top:76px}
-@media (max-width:480px){.toque #dica{top:124px}}
 .toque .mouse,body:not(.toque) .dedo,body:not(.toque) #vara{display:none}
 #vara{position:fixed;left:26px;bottom:34px;width:132px;height:132px;border-radius:50%;border:2px solid rgba(255,246,230,.35);background:rgba(21,18,26,.35);touch-action:none}
 #pino{position:absolute;inset:36px;border-radius:50%;background:rgba(255,200,115,.75)}
@@ -39,9 +37,6 @@ body:has(#fala:not([hidden])) #dica,body:has(#aviso.ver) #dica{visibility:hidden
 #video>:not(button){width:100%;height:200px;border:0;border-radius:6px;background:#000}
 #video button{min-height:40px;padding:0 12px;font-size:14px}
 body[data-modo=inicio] #video{display:none}
-@media (max-width:1380px){body:not(.toque) #video{bottom:90px}}
-.toque #video{left:180px;right:auto;bottom:8px;width:200px}
-@media (max-width:480px){.toque #video{left:14px;top:270px;bottom:auto}.toque #video{align-items:flex-start}}
 #fim{position:fixed;left:clamp(20px,6vw,72px);bottom:clamp(24px,6vw,64px);opacity:0;animation:surge 1.5s 10.5s forwards}
 #fim h2{margin:0;font-size:clamp(44px,8vw,76px);line-height:1;font-weight:500;text-shadow:0 2px 24px #000}
 #fim p{margin:.4rem 0 1rem;text-shadow:0 1px 10px #000}
@@ -70,21 +65,56 @@ body[data-modo=inicio] #missao,body[data-modo=casa] #missao,body[data-modo=arco]
 #respostas button:first-child{background:var(--luz);color:#241a0c;border-color:var(--luz);font-weight:600}
 #respostas button:first-child kbd{color:inherit}
 #fala.grito{pointer-events:none;width:max-content;max-width:min(560px,calc(100vw - 28px));background:rgba(21,18,26,.76)}
-.toque #fala.grito{bottom:auto;top:76px}
-@media (max-width:480px){.toque #fala.grito{top:178px}}
-body[data-modo=aerea] #missao{top:72px}
-@media (min-width:481px) and (max-width:1380px){#missao{top:72px}.toque:not([data-modo=casa]):not([data-modo=arco]) #aviso,.toque #dica,.toque #fala.grito{top:128px}}
-@media (max-width:480px){#missao{top:124px;max-width:calc(100vw - 28px);font-size:15px}body.toque:not([data-modo=casa]):not([data-modo=arco]) #aviso,body.toque #dica{top:178px}}
-@media (max-width:480px){.toque[data-modo=casa] #aviso{top:128px}}
 body[data-modo=aerea] #manobras,body:not(.toque) #manobras{display:none}
 #aviso{position:fixed;left:50%;bottom:28px;translate:-50% 0;margin:0;padding:10px 18px;width:max-content;max-width:calc(100vw - 32px);border-radius:6px;background:rgba(21,18,26,.76);text-align:center;opacity:0;transition:opacity .5s;pointer-events:none}
 #aviso.ver{opacity:1}
-.toque #aviso{bottom:auto;top:76px}
 .toque #b-arco{bottom:190px}
 #escuro{position:fixed;inset:0;display:grid;place-items:center;background:#08070b;opacity:0;transition:opacity .35s;pointer-events:none}
 #escuro.ver{opacity:1}
 #recado{margin:0;padding:0 24px;font-size:clamp(22px,4vw,34px);text-align:center}
 kbd{font:inherit;font-weight:600;color:var(--luz)}
+#rumo{display:flex;align-items:center;gap:8px;margin-top:4px;color:var(--luz);font-weight:600}
+#rumo svg{flex:none;width:18px;height:18px}
+#menu{position:fixed;top:66px;right:14px;z-index:5;display:grid;gap:6px;width:min(280px,calc(100vw - 28px));max-height:calc(100vh - 80px);overflow:auto;padding:8px;border-radius:6px;background:rgba(21,18,26,.95);border:1px solid rgba(255,246,230,.22)}
+#menu button{text-align:left}
+#ajuda{position:fixed;inset:0;z-index:6;margin:auto;width:min(520px,calc(100vw - 28px));height:max-content;max-height:calc(100vh - 28px);overflow:auto;padding:20px 22px;border-radius:6px;background:rgba(21,18,26,.97);border:1px solid rgba(255,246,230,.22)}
+#ajuda h2{margin:0 0 10px;font-size:24px;font-weight:500}
+#ajuda dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0 0 16px}
+.toque #ajuda .mouse,body:not(.toque) #ajuda .dedo{display:none}
+#ajuda dt{font-weight:600;color:var(--luz)}
+#ajuda dd{margin:0}
+body[data-modo=inicio] #menu,body[data-modo=inicio] #ajuda{display:none}
+/* Topo: a missão ocupa a esquerda e os botões a direita; em tela estreita, a missão desce uma linha. */
+@media (max-width:1000px){#missao{top:66px}}
+@media (max-width:480px){#missao{max-width:calc(100vw - 28px);font-size:15px}}
+.toque #dica,.toque #aviso,.toque #fala.grito{bottom:auto;top:160px}
+.toque[data-modo=casa] #aviso,.toque[data-modo=arco] #aviso{top:76px}
+#video{pointer-events:none}
+#video>*{pointer-events:auto}
+body:has(#b-pedir:not([hidden])) :is(#dica,#fala.grito){visibility:hidden}
+/* Vídeo: cada formato de tela tem um lugar que não cobre botão nem conversa. */
+@media (max-width:1380px){body:not(.toque) #video{bottom:90px}}
+@media (max-width:1000px){body:not(.toque) #video{bottom:230px}}
+@media (max-width:480px) and (min-height:481px){
+.toque #video{left:14px;right:auto;top:162px;bottom:auto;width:auto;height:200px;flex-direction:row-reverse;align-items:flex-start}
+.toque #video>:not(button){width:200px}
+.toque:has(#video:not([hidden])) :is(#dica,#aviso,#fala.grito,#b-pedir){left:14px;translate:none;max-width:calc(100vw - 142px)}
+.toque:has(#video:not([hidden])) :is(#dica,#aviso,#fala.grito){top:368px}
+.toque:has(#video:not([hidden])) #b-pedir{bottom:172px}
+.toque:has(#video:not([hidden])):has(#b-pedir:not([hidden])) :is(#dica,#aviso,#fala.grito){visibility:hidden}
+}
+@media (max-height:480px){
+#menu{grid-template-columns:1fr 1fr;width:min(460px,calc(100vw - 28px))}
+body:not(.toque) #video{top:66px;bottom:auto}
+.toque #video{top:66px;bottom:auto;right:128px;width:200px}
+body:has(#video:not([hidden])){--resta:calc(100vw - 366px)}
+.toque:has(#video:not([hidden])){--resta:calc(100vw - 356px)}
+body:has(#video:not([hidden])) :is(#missao,#dica,#aviso,#fala,#fala.grito){left:14px;translate:none;max-width:var(--resta)}
+body:has(#video:not([hidden])) #fala:not(.grito){width:var(--resta);bottom:8px}
+body:has(#video:not([hidden])) #b-pedir{left:14px;translate:none;bottom:90px;max-width:var(--resta)}
+.toque:has(#video:not([hidden])) #b-pedir{left:174px;bottom:14px;max-width:calc(100vw - 516px)}
+body:has(#fala:not([hidden]):not(.grito)) #missao{visibility:hidden}
+}
 </style>
 </head>
 <body data-modo="inicio">
@@ -103,19 +133,30 @@ kbd{font:inherit;font-weight:600;color:var(--luz)}
   <p id="credito">Mapa do Centro e do parque: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© colaboradores do OpenStreetMap</a></p>
 </section>
 <p id="dica"><span class="mouse"><kbd>W</kbd> <kbd>A</kbd> <kbd>D</kbd> ou <kbd>setas</kbd> andam, <kbd>Shift</kbd> apressa, <kbd>S</kbd> pega o skate. Arraste o mouse para olhar em volta.</span><span class="dedo">Use o círculo para andar. Arraste a tela para olhar em volta.</span></p>
-<nav id="barra">
-  <button id="b-skate" aria-pressed="false">Pegar o skate</button>
+<nav id="barra" aria-label="Controles">
   <button id="b-sozinho" aria-pressed="false">Andar até o prédio</button>
+  <button id="b-skate" aria-pressed="false">Pegar o skate</button>
   <button id="b-virar">Olhar para trás</button>
-  <button id="b-camera">Vista aérea</button>
   <button id="b-luz" hidden>Apagar a luz</button>
   <button id="b-fora" hidden>Ver o prédio de fora</button>
+  <button id="b-menu" aria-expanded="false" aria-controls="menu">Menu</button>
+</nav>
+<div id="menu" hidden>
   <button id="b-musica">Música: Virada</button>
   <button id="b-som" aria-pressed="true">Som ligado</button>
-</nav>
+  <button id="b-camera">Vista aérea</button>
+  <button id="b-ajuda">Como jogar</button>
+  <button id="b-inicio">Voltar ao começo</button>
+</div>
+<section id="ajuda" role="dialog" aria-labelledby="t-ajuda" hidden>
+  <h2 id="t-ajuda">Como jogar</h2>
+  <dl class="mouse"><dt>W A D ou setas</dt><dd>andar</dd><dt>Shift</dt><dd>apressar o passo</dd><dt>Mouse</dt><dd>arrastar olha em volta, a roda aproxima</dd><dt>Q</dt><dd>olhar para trás</dd><dt>S</dt><dd>pegar ou guardar o skate; no apartamento, andar para trás</dd><dt>A e espaço</dt><dd>no skate, remar e pular</dd><dt>E</dt><dd>falar com alguém ou subir no arco</dd><dt>P</dt><dd>andar sozinho até o prédio</dd><dt>C</dt><dd>vista aérea</dd><dt>N e M</dt><dd>trocar a música, ligar ou desligar o som</dd></dl>
+  <dl class="dedo"><dt>Círculo</dt><dd>andar; no skate, dar a direção</dd><dt>Arrastar a tela</dt><dd>olhar em volta</dd><dt>Dois dedos</dt><dd>aproximar ou afastar</dd><dt>Virar</dt><dd>olhar para trás</dd><dt>Remar e Pular</dt><dd>aparecem quando você está no skate</dd></dl>
+  <button id="b-entendi">Entendi</button>
+</section>
 <div id="video" hidden><button id="b-fechar">Fechar vídeo</button><div></div></div>
 <div id="manobras" class="dedo" hidden><button id="b-pular">Pular</button><button id="b-remar">Remar</button></div>
-<p id="missao" role="status"></p>
+<div id="missao"><span id="objetivo" role="status"></span><span id="rumo" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1 17 18 10 14 3 18Z" fill="currentColor"/></svg><span></span></span></div>
 <button id="b-pedir" hidden></button>
 <div id="fala" role="status" hidden><b id="quem"></b><p id="diz"></p><div id="respostas"></div></div>
 <button id="b-arco" hidden>Andar por cima do arco</button>

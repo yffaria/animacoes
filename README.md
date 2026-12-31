@@ -24,7 +24,7 @@ Onde mexer: `src/roteiro.js` (tempos, câmera, título), `src/cena.js` (prédios
 
 ## Versão interativa
 
-`npm run interativo` gera `saida/monjolo-interativo.html`: um arquivo só, que abre com dois cliques
+`npm run interativo` gera `saida/site`, com cada música em um arquivo à parte, e `saida/monjolo-interativo.html`: um arquivo só, que abre com dois cliques
 no navegador e pode ser hospedado como site estático (renomeie para `index.html`).
 O código está em `src/jogo.js` (controles, colisão, câmera), `src/som.js` (som ao vivo) e
 `src/jogo.html` (tela). `src/motor.js` é o motor de imagem dividido com o vídeo.
@@ -32,7 +32,7 @@ Abrir com `#painel` no fim do endereço mostra o tempo por quadro e a resoluçã
 `node scripts/testar-interativo.mjs <pasta>` joga sozinho e salva telas.
 
 Só a versão interativa tem os skatistas e a pessoa no arco (`src/vida.js`) e o cruzamento com a Rua Sapucaí e a
-Rua Itambé (`src/ruas.js`). O site fica no Netlify; para atualizar, envie `saida/site/index.html` na tela Deploys.
+Rua Itambé (`src/ruas.js`). O site fica no Netlify; para atualizar, envie todos os arquivos de `saida/site` na tela Deploys.
 
 `src/vizinhos.js` monta os prédios reais em volta do Monjolo, da esquina da Sapucaí até a Avenida Francisco Sales.
 As plantas foram medidas na foto de satélite e as fachadas seguem o Street View de dezembro de 2022.
