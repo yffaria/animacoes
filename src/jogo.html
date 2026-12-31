@@ -20,10 +20,13 @@ button:focus-visible{outline:3px solid var(--luz);outline-offset:2px}
 #inicio>*{pointer-events:auto;max-width:34rem}
 h1{margin:0;font-size:clamp(44px,9vw,84px);line-height:1;font-weight:500}
 #inicio p{margin:.6rem 0 1.3rem}
+#inicio #credito{margin:1rem 0 0;font-size:13px;opacity:.85}
+#credito a{color:inherit}
 #inicios{display:flex;flex-wrap:wrap;gap:10px}
 #inicios button:first-child{background:var(--luz);color:#241a0c;border-color:var(--luz);font-weight:600}
 body:not([data-modo=inicio]) #inicio,body[data-modo=inicio] #barra,body[data-modo=inicio] #dica,body[data-modo=inicio] #vara{display:none}
 #barra{position:fixed;top:14px;right:14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+@media (max-width:480px){#barra{gap:8px 6px}#barra button{padding:0 9px;font-size:15px}}
 #dica{position:fixed;left:50%;bottom:28px;translate:-50% 0;margin:0;padding:10px 18px;width:max-content;max-width:calc(100vw - 32px);border-radius:6px;background:rgba(21,18,26,.76);text-align:center;transition:opacity 1.2s 3s;pointer-events:none}
 #dica.some{opacity:0}
 body:has(#fala:not([hidden])) #dica,body:has(#aviso.ver) #dica{visibility:hidden}
@@ -63,7 +66,7 @@ body[data-modo=inicio] #missao,body[data-modo=casa] #missao,body[data-modo=arco]
 .toque #fala.grito{bottom:auto;top:76px}
 @media (max-width:480px){.toque #fala.grito{top:178px}}
 body[data-modo=aerea] #missao{top:72px}
-@media (min-width:481px) and (max-width:1100px){#missao{top:72px}.toque:not([data-modo=casa]):not([data-modo=arco]) #aviso,.toque #dica,.toque #fala.grito{top:128px}}
+@media (min-width:481px) and (max-width:1380px){#missao{top:72px}.toque:not([data-modo=casa]):not([data-modo=arco]) #aviso,.toque #dica,.toque #fala.grito{top:128px}}
 @media (max-width:480px){#missao{top:124px;max-width:calc(100vw - 28px);font-size:15px}body.toque:not([data-modo=casa]):not([data-modo=arco]) #aviso,body.toque #dica{top:178px}}
 @media (max-width:480px){.toque[data-modo=casa] #aviso{top:128px}}
 body[data-modo=aerea] #manobras,body:not(.toque) #manobras{display:none}
@@ -90,6 +93,7 @@ kbd{font:inherit;font-weight:600;color:var(--luz)}
     <button data-inicio="portaria">Perto da portaria</button>
     <button data-inicio="janela">Ver da janela</button>
   </div>
+  <p id="credito">Mapa do Centro e do parque: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© colaboradores do OpenStreetMap</a></p>
 </section>
 <p id="dica"><span class="mouse"><kbd>W</kbd> <kbd>A</kbd> <kbd>D</kbd> ou <kbd>setas</kbd> andam, <kbd>Shift</kbd> apressa, <kbd>S</kbd> pega o skate. Arraste o mouse para olhar em volta.</span><span class="dedo">Use o círculo para andar. Arraste a tela para olhar em volta.</span></p>
 <nav id="barra">
@@ -99,6 +103,7 @@ kbd{font:inherit;font-weight:600;color:var(--luz)}
   <button id="b-camera">Vista aérea</button>
   <button id="b-luz" hidden>Apagar a luz</button>
   <button id="b-fora" hidden>Ver o prédio de fora</button>
+  <button id="b-musica">Música: Samba</button>
   <button id="b-som" aria-pressed="true">Som ligado</button>
 </nav>
 <div id="manobras" class="dedo" hidden><button id="b-pular">Pular</button><button id="b-remar">Remar</button></div>

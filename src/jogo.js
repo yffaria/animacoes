@@ -172,10 +172,10 @@ async function iniciar() {
   const CASA = { KeyW: 'f', ArrowUp: 'f', KeyS: 't', ArrowDown: 't', KeyA: 'e', KeyD: 'd', ArrowLeft: 'ge', ArrowRight: 'gd' }; // em casa S volta a ser andar para trás e as setas dos lados viram a cabeça
   addEventListener('keydown', (e) => {
     if (g.modo === 'inicio' || e.metaKey || e.ctrlKey) return;
-    if (C.fase) { const k = CASA[e.code]; if (k) { teclas.add(k); e.preventDefault(); } else if (e.code === 'KeyL' && !e.repeat) apagar(); else if (e.code === 'KeyM' && !e.repeat) $('b-som').click(); return; }
+    if (C.fase) { const k = CASA[e.code]; if (k) { teclas.add(k); e.preventDefault(); } else if (e.code === 'KeyL' && !e.repeat) apagar(); else if (e.code === 'KeyM' && !e.repeat) $('b-som').click(); else if (e.code === 'KeyN' && !e.repeat) $('b-musica').click(); return; }
     if (g.skate) { if (e.code === 'KeyA') { if (!e.repeat) remar(); return; } if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) pular(); return; } if (e.code === 'KeyD') return; } // no skate a direção fica nas setas
     const k = MAPA[e.code]; if (k) { teclas.add(k); if (k !== 'r') { g.sozinho = false; botoes(); $('dica').classList.add('some'); } e.preventDefault(); return; }
-    if (e.repeat) return; if (e.code === 'KeyS') alternarSkate(); if (/^(Digit|Numpad)[1-3]$/.test(e.code)) responder(+e.code.slice(-1) - 1); if (e.code === 'Escape' && missao.conversa) { missao.conversa = null; mostrarFala(null); } if (e.code === 'KeyE') { if (!$('b-arco').hidden) $('b-arco').click(); else if (!$('b-pedir').hidden) pedir(); } if (e.code === 'KeyQ') virar(); if (e.code === 'KeyC' && g.modo !== 'arco') $('b-camera').click(); if (e.code === 'KeyP' && g.modo !== 'arco') $('b-sozinho').click(); if (e.code === 'KeyM') $('b-som').click();
+    if (e.repeat) return; if (e.code === 'KeyS') alternarSkate(); if (/^(Digit|Numpad)[1-3]$/.test(e.code)) responder(+e.code.slice(-1) - 1); if (e.code === 'Escape' && missao.conversa) { missao.conversa = null; mostrarFala(null); } if (e.code === 'KeyE') { if (!$('b-arco').hidden) $('b-arco').click(); else if (!$('b-pedir').hidden) pedir(); } if (e.code === 'KeyQ') virar(); if (e.code === 'KeyN') $('b-musica').click(); if (e.code === 'KeyC' && g.modo !== 'arco') $('b-camera').click(); if (e.code === 'KeyP' && g.modo !== 'arco') $('b-sozinho').click(); if (e.code === 'KeyM') $('b-som').click();
   });
   addEventListener('keyup', (e) => { teclas.delete(MAPA[e.code]); teclas.delete(CASA[e.code]); }); addEventListener('blur', () => teclas.clear());
   const dedos = new Map(); let pinca = 0;
@@ -199,6 +199,8 @@ async function iniciar() {
   $('b-skate').onclick = () => alternarSkate(); $('b-arco').onclick = () => (g.modo === 'arco' ? sairDoArco() : subirNoArco()); $('b-arco').addEventListener('click', () => $('b-arco').blur());
   $('b-virar').onclick = virar; $('b-pedir').onclick = () => { pedir(); $('b-pedir').blur(); };
   $('b-luz').onclick = apagar; $('b-fora').onclick = sairDeCasa;
+  const escreverMusica = () => { $('b-musica').innerHTML = `Música: ${som.musica}${toque ? '' : ' <kbd>N</kbd>'}`; }; escreverMusica();
+  $('b-musica').onclick = () => { som.trocarMusica(); if ($('b-som').getAttribute('aria-pressed') === 'false') $('b-som').click(); som.ligar(); escreverMusica(); $('b-musica').blur(); };
   $('b-som').onclick = () => { const on = som.alternar(); $('b-som').textContent = on ? 'Som ligado' : 'Som desligado'; $('b-som').setAttribute('aria-pressed', on); };
   for (const b of document.querySelectorAll('[data-inicio]')) b.onclick = () => { comecarEm(b.dataset.inicio); som.ligar(); $('dica').classList.remove('some'); b.blur(); };
   for (const b of document.querySelectorAll('#barra button')) b.addEventListener('click', () => b.blur());
@@ -293,7 +295,7 @@ async function iniciar() {
     const alto = camP.y > 28; cena.userData.fluxo.visible = alto; cena.userData.fluxo.material.uniforms.tempo.value = g.t; som.altura(g.modo === 'casa' ? 0 : limitar((camP.y - 10) / 80));
     janelaCasa.acender(g.janela);
     acontecer(missao.passo(dt, g.t, g, g.modo === 'seguir' && !A.fase && !C.fase && !g.chegou)); escreverMissao(); const alvoP = g.modo === 'seguir' && !A.fase && !C.fase && !missao.conversa ? missao.perto(g) : null, chave = alvoP ? missao.convite(alvoP) : ''; if (chave !== convite) { convite = chave; $('b-pedir').hidden = !chave; if (chave) $('b-pedir').innerHTML = toque ? chave : `${chave} <kbd>E</kbd>`; }
-    festa.passo(dt, g.t, g, cam, som, gl.domElement.height, g.modo === 'casa'); const dp = Math.hypot(camP.x - limitar(camP.x, FIM, -34), camP.z + 6, camP.y); som.batuque(g.modo === 'casa' ? 0.03 : 0.42 / (1 + (dp / 22) ** 2)); fim.uniforms.beb.value = g.modo === 'seguir' || g.modo === 'arco' ? missao.beb * (calmo ? 0.4 : 1) : 0; fim.uniforms.tb.value = g.t;
+    festa.passo(dt, g.t, g, cam, som, gl.domElement.height, g.modo === 'casa'); const dp = Math.hypot(camP.x - limitar(camP.x, FIM, -34), camP.z + 6, camP.y); som.volumeMusica(g.modo === 'casa' ? 0.55 : 1); som.batuque(g.modo === 'casa' ? 0.03 : 0.42 / (1 + (dp / 22) ** 2)); fim.uniforms.beb.value = g.modo === 'seguir' || g.modo === 'arco' ? missao.beb * (calmo ? 0.4 : 1) : 0; fim.uniforms.tb.value = g.t;
   }
 
   // ---- Resolução: sobe e desce sozinha para manter o movimento fluido.
@@ -321,6 +323,6 @@ async function iniciar() {
   let lento = 0, calma = 0, baixou = 0;
   gl.setRenderTarget(motor.rts.quadroRT); await gl.compileAsync(cena, cam); gl.setRenderTarget(null); casa.g.visible = false;
   g.x = 6; g.z = 131; orb.yaw = -0.12; botoes(); if (location.hash === '#painel') $('painel').hidden = false;
-  desenhar(0.016); window.jogo = { gl, motor, cena, focos, postes, ajustar, por: (e) => { escala = e; ajustar(); },  g, orb, aer, desenhar, comecarEm, modoCam, teclas, livre, frota, vida, cam, A, piloto, alternarSkate, subirNoArco, C, casa, festa, missao, BARES, descem, virar, pedir, responder, entrarEmCasa, sairDeCasa, apagar }; $('carga').hidden = true; $('inicios').hidden = false; $('inicio').classList.add('pronto'); requestAnimationFrame(laco);
+  desenhar(0.016); window.jogo = { som, gl, motor, cena, focos, postes, ajustar, por: (e) => { escala = e; ajustar(); },  g, orb, aer, desenhar, comecarEm, modoCam, teclas, livre, frota, vida, cam, A, piloto, alternarSkate, subirNoArco, C, casa, festa, missao, BARES, descem, virar, pedir, responder, entrarEmCasa, sairDeCasa, apagar }; $('carga').hidden = true; $('inicios').hidden = false; $('inicio').classList.add('pronto'); requestAnimationFrame(laco);
 }
 iniciar().catch((e) => { console.error(e); $('carga').textContent = 'Este navegador não conseguiu abrir a cena 3D. Tente no Chrome, Edge ou Safari atualizado, com aceleração gráfica ligada.'; });

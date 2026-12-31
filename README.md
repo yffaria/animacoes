@@ -48,6 +48,7 @@ As alturas, o miolo das quadras e tudo depois da Francisco Sales são aproximado
 | Espaço | não faz nada | pula |
 | E | sobe no arco ou fala com alguém, quando estiver perto | a mesma coisa |
 | Q | olha para trás | a mesma coisa |
+| N | troca a música: Samba, Bossa, Festa ou desligada | a mesma coisa |
 | 1, 2, 3 | escolhem a resposta na conversa | a mesma coisa |
 
 Em cima do arco a visão é em primeira pessoa: W anda, A e D corrigem o equilíbrio, e quem sai da linha cai e recomeça no pé do arco.
@@ -71,3 +72,5 @@ A Rua Sapucaí agora é aberta para andar até o palco (`src/ruas.js`).
 Posições vindas do OpenStreetMap (© colaboradores do OpenStreetMap); alturas e fachadas aproximadas pelo Street View de abril de 2024.
 O contorno do Parque Municipal, em `src/base.js`, também vem do mapa.
 `versoes/interativo-4/` guarda o código anterior à virada.
+
+`src/musica.js` tem as três músicas, compostas para o projeto e tocadas nota a nota pelo navegador, sem arquivo de áudio.
