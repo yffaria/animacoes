@@ -1,7 +1,9 @@
 // Som ao vivo: cidade ao longe, grilos, passos, trem e sinos, tudo sintetizado.
 import { criarMusica, FAIXAS } from './musica.js';
-export function criarSom() {
-  let c, geral, ruido, ronco, vento, rodas, reverb, ligado = false, relogio, roda = null, compasso = 0, musica = null, faixa = 0; // faixa: índice em FAIXAS; -1 é sem música
+// externa: nome da faixa que toca fora daqui, no player de vídeo; primeiro: se ela abre a lista.
+export function criarSom({ externa, primeiro }) {
+  const N = FAIXAS.length, nossas = FAIXAS.map((_, i) => i), ordem = primeiro ? [N, ...nossas, -1] : [...nossas, N, -1], nossa = () => (faixa < N ? faixa : -1);
+  let c, geral, ruido, ronco, vento, rodas, reverb, ligado = false, relogio, roda = null, compasso = 0, musica = null, faixa = ordem[0]; // faixa: índice em FAIXAS; N é a externa; -1 é sem música
   const hz = (m) => 440 * 2 ** ((m - 69) / 12);
   function montar() {
     c = new (window.AudioContext || window.webkitAudioContext)(); const sr = c.sampleRate;
@@ -10,7 +12,7 @@ export function criarSom() {
     reverb = c.createConvolver(); const ir = c.createBuffer(2, sr * 2.6, sr); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / sr / 0.6); } reverb.buffer = ir; const rg = c.createGain(); rg.gain.value = 0.4; reverb.connect(rg).connect(geral);
     const fonte = (f, q, tipo, v) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = ruido; s.loop = true; b.type = tipo; b.frequency.value = f; b.Q.value = q; a.gain.value = v; s.connect(b).connect(a).connect(geral); s.start(); return a.gain; };
     fonte(170, 0.4, 'lowpass', 0.5); ronco = fonte(110, 0.5, 'lowpass', 0); vento = fonte(620, 0.5, 'bandpass', 0.02); rodas = fonte(1250, 0.8, 'bandpass', 0);
-    musica = criarMusica(c, geral); musica.escolher(faixa);
+    musica = criarMusica(c, geral); musica.escolher(nossa());
     let prox = 0; const notas = [[45, 57, 60, 64], [41, 53, 60, 64], [48, 55, 59, 64], [43, 55, 59, 62]]; let n = 0;
     relogio = setInterval(() => {
       if (!ligado || c.state !== 'running') return; const t = c.currentTime;
@@ -40,8 +42,9 @@ export function criarSom() {
       for (let i = 0; i < 16; i++) { const t = compasso + i * T; bate(6500, t, i % 4 === 2 ? 0.16 : 0.07, 0.05, 'highpass'); if ('x.x.xx.x.x.xx.x.'[i] === 'x') bate(1700, t, 0.5, 0.06, 'bandpass'); if (i % 8 === 4 || i % 8 === 0) { const o = c.createOscillator(), a = c.createGain(), v = i % 8 === 4 ? 0.7 : 0.4; o.frequency.setValueAtTime(i % 8 === 4 ? 92 : 110, t); o.frequency.exponentialRampToValueAtTime(56, t + 0.2); a.gain.setValueAtTime(v, t); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.34); o.connect(a).connect(roda); o.start(t); o.stop(t + 0.36); } } compasso += 16 * T;
     },
     // Passa para a próxima música; depois da última, fica sem música.
-    trocarMusica() { faixa = faixa + 1 >= FAIXAS.length ? -1 : faixa + 1; if (musica) musica.escolher(faixa); return faixa; },
-    get musica() { return faixa < 0 ? 'desligada' : FAIXAS[faixa].nome; },
+    trocarMusica() { faixa = ordem[(ordem.indexOf(faixa) + 1) % ordem.length]; if (musica) musica.escolher(nossa()); return faixa; },
+    get musica() { return faixa < 0 ? 'desligada' : faixa === N ? externa : FAIXAS[faixa].nome; },
+    get externa() { return faixa === N; },
     volumeMusica(k) { if (musica) musica.volume(k); },
     clique() { if (vivo()) tom(1900, c.currentTime, 0.05, 0.03, 'square'); },
     elevador(d) { if (!vivo()) return; const t = c.currentTime, o = c.createOscillator(), f = c.createBiquadFilter(), a = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(38, t); o.frequency.linearRampToValueAtTime(62, t + 1.6); o.frequency.setValueAtTime(62, t + d - 1.2); o.frequency.linearRampToValueAtTime(36, t + d); f.type = 'lowpass'; f.frequency.value = 180; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(0.16, t + 1); a.gain.setValueAtTime(0.16, t + d - 0.8); a.gain.linearRampToValueAtTime(0, t + d + 0.1); o.connect(f).connect(a).connect(geral); o.start(t); o.stop(t + d + 0.2); },
