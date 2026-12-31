@@ -49,7 +49,7 @@ export function criarMissao(cena, corpos) {
 
   // Cada fala tem quem diz, o texto e as respostas possíveis; o valor da resposta é a próxima fala.
   const tchau = ['Agora não', null], FALAS = {
-    preco: () => ({ quem: 'Vendedor', texto: M.latas ? 'Olha ele aí, paizão! Voltou, né? Sabia! Pra tu, que já é da casa, sai a oito.' : 'Ô, paizããão! Cervejinha gelada? Vim lá do Rio só pra salvar a tua virada! Latinha trincando, dez reais na minha mão.', opcoes: M.latas ? [['Me vê mais uma', 'compra8'], tchau] : [['Quero uma', 'compra10'], ['R$ 10? Faz por R$ 6?', 'pechincha'], tchau] }),
+    preco: () => ({ quem: 'Vendedor', texto: M.latas ? 'Olha ele aí, paizão! Voltou, né? Sabia! Pra tu, que já é da casa, sai a oito.' : 'Ô, paizããão! Cervejinha gelada? Chegou quem vai salvar a tua virada! Latinha trincando, dez reais na minha mão.', opcoes: M.latas ? [['Me vê mais uma', 'compra8'], tchau] : [['Quero uma', 'compra10'], ['R$ 10? Faz por R$ 6?', 'pechincha'], tchau] }),
     pechincha: () => ({ quem: 'Vendedor', texto: 'Seis?! Que isso, meu patrão, aí tu me quebra! Seis não paga nem o gelo! Mas gostei de tu, chefia: faço a oito e tamo junto, fechou?', opcoes: [['Fechado, R$ 8', 'compra8'], tchau] }),
   };
   M.falar = (p) => {
