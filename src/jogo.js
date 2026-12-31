@@ -133,7 +133,7 @@ async function iniciar() {
     C.luz += (C.on - C.luz) * Math.min(1, dt * 9); g.janela = C.luz;
     casa.forcas(C.luz, true).forEach((f, i) => (todas[daCasa[i]].w = f)); casa.acender(C.luz);
   }
-  const dicaCasa = () => avisar(toque ? 'Use o círculo para andar e arraste a tela para olhar. O quarto com o computador é a porta à direita.' : 'W, A, S e D andam e o mouse olha em volta. O quarto com o computador é a porta à direita.', 8);
+  const dicaCasa = () => avisar(toque ? 'Use o círculo para andar e arraste a tela para olhar. O quarto com o computador é a porta à esquerda, ao lado da estante.' : 'W, A, S e D andam e o mouse olha em volta. O quarto com o computador é a porta à esquerda, ao lado da estante.', 8);
   // ---- Em cima do arco: primeira pessoa, e quem sai da linha cai e recomeça.
   const A = { l: 1, d: -1, z: 0, x: 0, v: 0, lado: 0, yaw: 0, pitch: 0, t: 0, queda: 0, y: 0, fase: '', espera: 0 }, calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pePerto = () => { if (g.modo !== 'seguir' || g.chegou || Math.abs(g.x) < 4.9) return 0; for (const d of [1, -1]) if (Math.abs(g.z - (arco.c + d * (arco.ponta + 1.4))) < 3.4) return d; return 0; };

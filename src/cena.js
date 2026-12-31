@@ -283,7 +283,7 @@ function matJanela() {
 function torres(cena, halos) {
   // Fachada conforme o Street View: creme, faixas cinza-azuladas, floreira sob cada janela, 18 fileiras de janelas.
   // Vista de dentro, a ala com a sala é oca: as faces internas dos blocos somem.
-  const oco = comRuas ? `{ vec3 q=Pw-vec3(${ANDAR.x.toFixed(1)},${ANDAR.y.toFixed(2)},${ANDAR.z.toFixed(1)}); if(q.y>-.5&&q.y<3.&&q.x<-3.65&&((q.z>4.65&&q.z<12.95&&q.x>-12.95)||(q.z<=4.65&&q.z>.2&&q.x>-9.7))) discard; }` : '';
+  const oco = comRuas ? `{ vec3 q=Pw-vec3(${ANDAR.x.toFixed(1)},${ANDAR.y.toFixed(2)},${ANDAR.z.toFixed(1)}); if(q.y>-.5&&q.y<3.&&((q.z>4.95&&q.z<9.75&&q.x>-4.3&&q.x<1.)||q.x<-3.65&&((q.z>4.65&&q.z<12.95&&q.x>-12.95)||(q.z<=4.65&&q.z>.2&&q.x>-9.7)))) discard; }` : '';
   const creme = fosco('#e9e1c6', 0.85, { emissive: '#efe0bd', emissiveIntensity: 0.022 }, oco + GASTO(0.2)), azul = fosco('#a0a298', 0.85, { emissive: '#a0a298', emissiveIntensity: 0.02 }, GASTO(0.26));
   const friso = fosco('#d8cfab', 0.85), esc = fosco('#5b5d60', 0.7);
   const T = TORRE, H = T.andares * T.pe + T.base, cubo = new THREE.BoxGeometry(1, 1, 1), R = sorteio(77);
@@ -330,7 +330,7 @@ function torres(cena, halos) {
           if (ti === 0 && s < 0 && f === 13 && x === -6.4) { casa = j; j.c.setRGB(0.02, 0.025, 0.045); }
           if (comRuas && ti === 0 && s > 0 && f === ANDAR.fila && x < 0) casas.push(j);
         }
-        for (const x of [-2.6, 0, 2.6]) janela(x, y, s * (D / 2 - rec), rz, x ? 1.0 : 1.3, 0.85, false);
+        for (const x of [-2.6, 0, 2.6]) { const j = janela(x, y, s * (D / 2 - rec), rz, x ? 1.0 : 1.3, 0.85, false); if (comRuas && ti === 0 && s > 0 && f === ANDAR.fila && x < 1) casas.push(j); } // as duas do quarto
         for (const l of [-1, 1]) {
           const j = janela(s * (W / 2), y, l * (D / 2 - 4.75), rx, 1.75, 1.4, true); if (comRuas && ti === 0 && s < 0 && l > 0 && f === ANDAR.fila) casas.push(j);
           janela(s * (W / 2), y + 0.35, l * (D / 2 - 1.2), rx, 0.8, 0.6, false);
