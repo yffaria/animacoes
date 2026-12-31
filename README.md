@@ -57,6 +57,14 @@ No celular, os mesmos comandos aparecem como botões.
 ### A sala do 18º andar
 
 Quem passa pela porta do prédio sobe de elevador até a sala, em primeira pessoa (`src/casa.js`). O botão "Ver da janela" da tela inicial vai direto.
+
+Ao lado da sala há um quarto com um computador. Sentar nele abre uma tela com músicas do YouTube (`src/computador.js`):
+
+- a lista fica em `LISTA`, no começo do arquivo; para trocar uma música, basta o código que vem depois de `v=` no endereço do vídeo;
+- quem visita pode colar outro link, que fica guardado só no navegador dessa pessoa;
+- nada é carregado do YouTube antes de alguém escolher uma música, e o player é desligado ao levantar;
+- a música de fundo para quando a do YouTube começa, e só volta pelo menu;
+- alguns vídeos, como os de gravadora, recusam tocar em `localhost` e no arquivo aberto com dois cliques. No site publicado eles tocam.
 W, A, S e D andam, as setas dos lados viram a cabeça, arrastar olha em volta, a roda do mouse (ou dois dedos) aproxima e L apaga a luz.
 A posição e o tamanho das janelas seguem a fachada; a planta, os móveis e o lado do apartamento são inventados.
 `versoes/interativo-3/` guarda o código anterior à sala.

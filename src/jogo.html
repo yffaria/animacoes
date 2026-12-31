@@ -89,7 +89,34 @@ body[data-modo=inicio] #menu,body[data-modo=inicio] #ajuda{display:none}
 .toque #dica,.toque #aviso,.toque #fala.grito{bottom:auto;top:160px}
 .toque[data-modo=casa] #aviso,.toque[data-modo=arco] #aviso{top:76px}
 body:has(#b-pedir:not([hidden])) :is(#dica,#fala.grito){visibility:hidden}
+/* Tela do computador: moldura escura de monitor, com o vídeo à esquerda e a lista à direita. */
+#pc{position:fixed;inset:0;z-index:4;margin:auto;width:min(1240px,94vw);height:min(760px,92vh);display:grid;grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr) minmax(230px,310px);gap:10px 18px;padding:16px 20px 14px;border:12px solid #08090b;border-radius:10px;background:#101216;box-shadow:0 0 90px rgba(150,180,255,.22)}
+#pc-topo{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px}
+#pc h2{margin:0;font-size:24px;font-weight:500}
+#pc-quadro{position:relative;min-height:200px;background:#000;border-radius:4px;overflow:hidden}
+#pc-video,#pc-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#pc-video:empty{display:none}
+#pc-vazio{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:20px;text-align:center}
+#pc-lado{display:flex;flex-direction:column;gap:14px;overflow:auto;padding:3px}
+#pc-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#pc-lista button{display:block;width:100%;padding:8px 14px;text-align:left}
+#pc-lista b,#pc-lista span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pc-lista b{font-weight:600}
+#pc-lista span{font-size:14px;opacity:.8}
+#pc-lista [aria-current]{border-color:var(--luz);background:#3a2f1e}
+#pc-form label{display:block;margin-bottom:6px}
+#pc-form div{display:flex;gap:8px}
+#pc-link{flex:1;font:inherit;color:inherit;min-height:44px;padding:0 12px;border:1px solid rgba(255,246,230,.4);border-radius:6px;background:#1b1e25;-webkit-user-select:text;user-select:text}
+#pc-link:focus-visible{outline:3px solid var(--luz);outline-offset:1px}
+#pc-recado,#pc-nota{grid-column:1/-1;margin:0;font-size:14px}
+#pc-recado{min-height:1.45em;color:var(--luz)}
+#pc-recado a{color:inherit}
+#pc-nota{opacity:.8}
+body.no-pc :is(#barra,#vara,#aviso,#b-pedir,#menu){display:none}
+@media (max-width:760px) and (orientation:portrait){#pc{width:100vw;height:100vh;height:100dvh;border-width:6px;border-radius:0;padding:10px 12px;grid-template:auto minmax(200px,38vh) minmax(0,1fr) auto auto/minmax(0,1fr)}}
+@media (max-height:480px){#pc{width:100vw;height:100vh;height:100dvh;border-width:4px;border-radius:0;padding:6px 12px;gap:6px 14px}#pc h2{font-size:18px}#pc-nota,#pc-recado{font-size:12px}#pc-quadro{min-height:0}}
 @media (max-height:480px){
+#inicio{padding:14px 24px}#inicio h1{font-size:40px}#inicio p{margin:.3rem 0 .7rem}#inicio>*{max-width:44rem}
 #menu{grid-template-columns:1fr 1fr;width:min(460px,calc(100vw - 28px))}
 body:has(#fala:not([hidden]):not(.grito)) #missao{visibility:hidden}
 .toque #b-pedir{bottom:14px}
@@ -108,6 +135,7 @@ body:has(#fala:not([hidden]):not(.grito)) #missao{visibility:hidden}
     <button data-inicio="sapucai">Começar na Sapucaí</button>
     <button data-inicio="portaria">Perto da portaria</button>
     <button data-inicio="janela">Ver da janela</button>
+    <button data-inicio="quarto">Ouvir música no quarto</button>
   </div>
   <p id="registro">Este site registra o IP e o que foi feito no passeio, para o dono saber das visitas.</p>
   <p id="credito">Mapa do Centro e do parque: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© colaboradores do OpenStreetMap</a></p>
@@ -133,7 +161,7 @@ body:has(#fala:not([hidden]):not(.grito)) #missao{visibility:hidden}
   <h2 id="t-ajuda">Como jogar</h2>
   <dl class="mouse"><dt>W A D ou setas</dt><dd>andar</dd><dt>Shift</dt><dd>apressar o passo</dd><dt>Mouse</dt><dd>arrastar olha em volta, a roda aproxima</dd><dt>Q</dt><dd>olhar para trás</dd><dt>S</dt><dd>pegar ou guardar o skate; no apartamento, andar para trás</dd><dt>A e espaço</dt><dd>no skate, remar e pular</dd><dt>E</dt><dd>falar com alguém ou subir no arco</dd><dt>P</dt><dd>andar sozinho até o prédio</dd><dt>C</dt><dd>vista aérea</dd><dt>N e M</dt><dd>trocar a música, ligar ou desligar o som</dd></dl>
   <dl class="dedo"><dt>Círculo</dt><dd>andar; no skate, dar a direção</dd><dt>Arrastar a tela</dt><dd>olhar em volta</dd><dt>Dois dedos</dt><dd>aproximar ou afastar</dd><dt>Virar</dt><dd>olhar para trás</dd><dt>Remar e Pular</dt><dd>aparecem quando você está no skate</dd></dl>
-  <p>“Tocar minha música”, no menu, usa um arquivo de áudio seu. Ele fica só neste aparelho e não é enviado para lugar nenhum.</p>
+  <p>No quarto do 18º andar há um computador que toca músicas do YouTube. “Tocar minha música”, no menu, usa um arquivo de áudio seu. Ele fica só neste aparelho e não é enviado para lugar nenhum.</p>
   <button id="b-entendi">Entendi</button>
 </section>
 <form name="visitas" method="post" data-netlify="true" hidden><input name="resumo"><input name="visita"><input name="parte"><input name="aparelho"><input name="tempo"><input name="distancia"></form>
@@ -144,6 +172,16 @@ body:has(#fala:not([hidden]):not(.grito)) #missao{visibility:hidden}
 <div id="fala" role="status" hidden><b id="quem"></b><p id="diz"></p><div id="respostas"></div></div>
 <button id="b-arco" hidden>Andar por cima do arco</button>
 <p id="aviso" role="status"></p>
+<section id="pc" role="dialog" aria-labelledby="pc-titulo" hidden>
+  <div id="pc-topo"><h2 id="pc-titulo">Músicas</h2><button id="pc-sair">Levantar</button></div>
+  <div id="pc-quadro"><p id="pc-vazio">Escolha uma música da lista ou cole um link do YouTube.</p><div id="pc-video"></div></div>
+  <div id="pc-lado">
+    <ul id="pc-lista"></ul>
+    <form id="pc-form"><label for="pc-link">Outra música do YouTube</label><div><input id="pc-link" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Cole o link do vídeo"><button>Tocar</button></div></form>
+  </div>
+  <p id="pc-recado" role="status"></p>
+  <p id="pc-nota">O vídeo vem do YouTube, que pode mostrar anúncios e registrar o acesso. A música para quando você se levanta.</p>
+</section>
 <div id="escuro"><p id="recado" role="status"></p></div>
 <div id="vara" aria-hidden="true"><div id="pino"></div></div>
 <section id="fim" hidden>
