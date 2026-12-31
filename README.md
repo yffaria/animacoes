@@ -74,3 +74,5 @@ O contorno do Parque Municipal, em `src/base.js`, também vem do mapa.
 `versoes/interativo-4/` guarda o código anterior à virada.
 
 As músicas são escritas em `src/composicoes.js` e gravadas em `src/musicas` com `npm run musicas` (usa o Chrome e o `afconvert` do macOS). Virada usa a melodia tradicional "Auld Lang Syne" e Alegria usa o "Hino à Alegria", de Beethoven, ambas em domínio público; as outras são originais. "Tocar minha música", no menu, usa um arquivo de áudio da pessoa, guardado só no navegador dela (`src/minhamusica.js`).
+
+O site publicado registra as visitas (`src/visita.js`): ao sair, a página manda um resumo do passeio para os formulários do Netlify, que anota também o IP. A tela inicial avisa. Para testar sem registrar, abra o endereço com `#semregistro`.

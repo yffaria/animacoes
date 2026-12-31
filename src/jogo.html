@@ -21,6 +21,8 @@ button:focus-visible{outline:3px solid var(--luz);outline-offset:2px}
 h1{margin:0;font-size:clamp(44px,9vw,84px);line-height:1;font-weight:500}
 #inicio p{margin:.6rem 0 1.3rem}
 #inicio #credito{margin:1rem 0 0;font-size:13px;opacity:.85}
+#inicio #registro{margin:1rem 0 0;font-size:13px;opacity:.85}
+#inicio #credito{margin-top:.2rem}
 #credito a{color:inherit}
 #inicios{display:flex;flex-wrap:wrap;gap:10px}
 #inicios button:first-child{background:var(--luz);color:#241a0c;border-color:var(--luz);font-weight:600}
@@ -107,6 +109,7 @@ body:has(#fala:not([hidden]):not(.grito)) #missao{visibility:hidden}
     <button data-inicio="portaria">Perto da portaria</button>
     <button data-inicio="janela">Ver da janela</button>
   </div>
+  <p id="registro">Este site registra o IP e o que foi feito no passeio, para o dono saber das visitas.</p>
   <p id="credito">Mapa do Centro e do parque: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© colaboradores do OpenStreetMap</a></p>
 </section>
 <p id="dica"><span class="mouse"><kbd>W</kbd> <kbd>A</kbd> <kbd>D</kbd> ou <kbd>setas</kbd> andam, <kbd>Shift</kbd> apressa, <kbd>S</kbd> pega o skate. Arraste o mouse para olhar em volta.</span><span class="dedo">Use o círculo para andar. Arraste a tela para olhar em volta.</span></p>
@@ -133,6 +136,7 @@ body:has(#fala:not([hidden]):not(.grito)) #missao{visibility:hidden}
   <p>“Tocar minha música”, no menu, usa um arquivo de áudio seu. Ele fica só neste aparelho e não é enviado para lugar nenhum.</p>
   <button id="b-entendi">Entendi</button>
 </section>
+<form name="visitas" method="post" data-netlify="true" hidden><input name="resumo"><input name="visita"><input name="parte"><input name="aparelho"><input name="tempo"><input name="distancia"></form>
 <input id="arquivo" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" hidden>
 <div id="manobras" class="dedo" hidden><button id="b-pular">Pular</button><button id="b-remar">Remar</button></div>
 <div id="missao"><span id="objetivo" role="status"></span><span id="rumo" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1 17 18 10 14 3 18Z" fill="currentColor"/></svg><span></span></span></div>
