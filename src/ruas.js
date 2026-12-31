@@ -1,8 +1,8 @@
-// Cruzamento do fim do viaduto: Rua Sapucaí à esquerda de quem sobe e Rua Itambé à direita. Só cenário, não dá para entrar.
+// Cruzamento do fim do viaduto: Rua Sapucaí à esquerda de quem sobe, aberta para andar, e Rua Itambé à direita, só cenário.
 // Referência: Street View de dez/2022 e fotos da Sapucaí depois da reforma. Medidas e letreiros são aproximados.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { sorteio, mix, alturaRua, alturaChao, fosco, copias, textura, MOLHADO, GASTO, molhados, obstaculos, luzesExtras } from './base.js';
+import { sorteio, mix, alturaRua, alturaChao, fosco, copias, textura, MOLHADO, GASTO, molhados, obstaculos, luzesExtras, PARQUE } from './base.js';
 import { criarPessoa } from './personagem.js';
 
 // Terreno reservado: a cidade sorteada não põe casa nem árvore aqui.
@@ -11,10 +11,17 @@ const QUENTE = [1, 0.68, 0.36], RUA = [1, 0.78, 0.52];
 const cubo = new THREE.BoxGeometry(1, 1, 1), cil = new THREE.CylinderGeometry(1, 1, 1, 12), esf = new THREE.SphereGeometry(1, 12, 9);
 const cor = (c) => new THREE.Color(c), brilho = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b) });
 
+// Postes baixos nos caminhos do Parque Municipal: globo aceso, brilho e mancha de luz no chão.
+export function parque(cena, halos) {
+  const ps = [], gl = []; for (let z = 304; z < 440; z += 17) for (const x of [24, 45, 68]) { const y = alturaChao(z); ps.push({ p: [x, y + 2, z], s: [0.07, 4, 0.07] }); gl.push({ p: [x, y + 4.2, z], s: [0.22, 0.26, 0.22] }); halos.push({ p: [x, y + 4.2, z], c: [1, 0.78, 0.45], t: 5, f: 0.5, chao: true, yc: y + 0.12 }); luzesExtras.push({ x, y: y + 4.2, z, f: 34, c: [1, 0.78, 0.45] }); }
+  cena.add(copias(new THREE.CylinderGeometry(1, 1, 1, 8), fosco('#23262a', 0.8), ps), copias(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 2.6, 1.5) }), gl, false));
+}
+export const BARES = []; // {x, nome}: portas onde dá para pedir alguma coisa
+export const FIM = -149; // até onde dá para andar na Sapucaí
 export function ruas(cena, halos, k) {
   const poe = (...m) => m.forEach((o) => { if (o.computeBoundingSphere) { o.computeBoundingSphere(); o.frustumCulled = true; } cena.add(o); });
   const luz = (x, y, z, f, c) => luzesExtras.push({ x, y, z, f, c });
-  sapucai(poe, halos, luz, k); chagasDoria(poe, luz, k); itambe(poe, halos, luz, k); placas(poe); figurantes(poe);
+  parque(cena, halos); sapucai(poe, halos, luz, k); chagasDoria(poe, luz, k); itambe(poe, halos, luz, k); placas(poe); figurantes(poe);
 }
 
 function letreiro(txt, w, h, fundo, letra, fonte = '700 90px "Avenir Next", Arial, sans-serif', aceso = 0) {
@@ -40,14 +47,14 @@ function sapucai(poe, halos, luz, k) {
   const ferro = fosco('#a9a596', 0.5), P = [], globo = [], fino = [], cabeca = [];
   for (let x = -16; x > X1; x -= 15) {
     P.push({ p: [x, 0.6, 0.15], s: [0.16, 0.9, 0.16] }, { p: [x, 2.3, 0.15], s: [0.065, 3.4, 0.065] }, { p: [x, 1.1, 0.15], s: [0.13, 0.12, 0.13] }, { p: [x, 3.95, 0.15], s: [0.12, 0.14, 0.12] }, { p: [x, 4.72, 0.15], s: [0.1, 0.1, 0.1] });
-    globo.push({ p: [x, 4.32, 0.15], s: [0.19, 0.34, 0.19] }); halos.push({ p: [x, 4.32, 0.1], c: QUENTE, t: 2.0, f: 0.32 }); luz(x, 4.3, 0.1, 26, QUENTE);
+    obstaculos.push({ x, z: 0.15, r: 0.12 }); globo.push({ p: [x, 4.32, 0.15], s: [0.19, 0.34, 0.19] }); halos.push({ p: [x, 4.32, 0.1], c: QUENTE, t: 2.0, f: 0.32 }); luz(x, 4.3, 0.1, 26, QUENTE);
   }
-  for (let x = -26; x > X1; x -= 30) { fino.push({ p: [x, 3.4, -3.6], s: [0.06, 6.6, 0.06] }); cabeca.push({ p: [x, 6.66, -3.6], s: [0.5, 0.06, 0.18] }); halos.push({ p: [x, 6.58, -3.6], c: [0.95, 0.93, 0.9], t: 1.8, f: 0.35 }); luz(x, 6.5, -3.6, 34, [1, 0.9, 0.74]); }
+  for (let x = -26; x > X1; x -= 30) { obstaculos.push({ x, z: -3.6, r: 0.08 }); fino.push({ p: [x, 3.4, -3.6], s: [0.06, 6.6, 0.06] }); cabeca.push({ p: [x, 6.66, -3.6], s: [0.5, 0.06, 0.18] }); halos.push({ p: [x, 6.58, -3.6], c: [0.95, 0.93, 0.9], t: 1.8, f: 0.35 }); luz(x, 6.5, -3.6, 34, [1, 0.9, 0.74]); }
   poe(copias(cil, ferro, P), copias(esf, brilho(3.3, 2.4, 1.45), globo, false), copias(cil, fosco('#5d6066', 0.5), fino), copias(cubo, fosco('#5d6066', 0.5), cabeca));
   // Bancos de concreto e balizadores que fecham a rua para carros.
   const banco = [], bal2 = [], bola = [];
-  for (let x = -21; x > -165; x -= 11.5) banco.push({ p: [x, 0.42, -2.1], s: [3.0, 0.46, 0.75] });
-  for (let z = -0.7; z > -9; z -= 1.45) { const y = alturaRua(z) + 0.16; bal2.push({ p: [X0 - 0.45, y + 0.42, z], s: [0.09, 0.84, 0.09] }); bola.push({ p: [X0 - 0.45, y + 0.88, z], s: [0.12, 0.12, 0.12] }); }
+  for (let x = -21; x > -165; x -= 11.5) { banco.push({ p: [x, 0.42, -2.1], s: [3.0, 0.46, 0.75] }); for (let d = -1.2; d < 1.3; d += 0.4) obstaculos.push({ x: x + d, z: -2.1, r: 0.36 }); }
+  for (let z = -0.7; z > -9; z -= 1.45) { const y = alturaRua(z) + 0.16; obstaculos.push({ x: X0 - 0.45, z, r: 0.12 }); bal2.push({ p: [X0 - 0.45, y + 0.42, z], s: [0.09, 0.84, 0.09] }); bola.push({ p: [X0 - 0.45, y + 0.88, z], s: [0.12, 0.12, 0.12] }); }
   poe(copias(cubo, fosco('#aaa59b', 0.85, {}, GASTO(0.5)), banco), copias(cil, fosco('#3a3c40', 0.5), bal2), copias(esf, fosco('#3a3c40', 0.5), bola));
   // Casario com bares no térreo.
   const tons = ['#c9a56a', '#a9b7a4', '#c98f76', '#d6c9a8', '#8fa3ad', '#b98a8a', '#cdbf9b', '#9aa58c'], nomes = ['BOTEQUIM', 'PETISCOS', 'CAFÉ', 'BAR DO MIRANTE', 'PIZZARIA', 'CHOPERIA', 'EMPÓRIO', 'BAR E COZINHA'];
@@ -65,7 +72,7 @@ function sapucai(poe, halos, luz, k) {
     }
     if (i % 3 !== 2) { toldos.push({ p: [cx, y + 3.45, zf + 0.75], s: [w * 0.9, 0.06, 1.6], r: [0.32, 0, 0], c: cor(['#7a1f1c', '#1f4a3a', '#c79a2a'][i % 3]) }); }
     const l = letreiro(nomes[i % nomes.length], Math.min(4.6, w * 0.5), 0.7, i % 2 ? '#20150f' : '#f0e3c4', i % 2 ? '#ffcf7a' : '#5a1a16', undefined, 0.95); l.position.set(cx, y + (h > 7 ? 4.55 : 4.7), zf + 0.2); poe(l);
-    luz(cx, y + 2.9, zf + 2.2, 17, QUENTE); x -= w; i++;
+    if (cx > FIM + 2) BARES.push({ x: cx, nome: nomes[i % nomes.length] }); luz(cx, y + 2.9, zf + 2.2, 17, QUENTE); x -= w; i++;
   }
   const dentroM = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 u; varying vec3 c; varying float s; void main(){ u=uv; c=instanceColor; s=fract(instanceMatrix[3].x*.371); gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.); }',
     fragmentShader: `varying vec2 u; varying vec3 c; varying float s; float b(vec2 p,vec2 q,vec2 h){ vec2 d=abs(p-q)-h; return smoothstep(.012,-.012,max(d.x,d.y)); }
@@ -78,8 +85,8 @@ function sapucai(poe, halos, luz, k) {
   const sol = [], cabo = [], mesa = [], cad = [], enc = [];
   for (let q = 0, mx = -40; mx > -158; q++, mx -= 3.35) {
     if (q % 9 === 8) continue; const z = -7.9 + (q % 2) * 1.5, yy = alturaRua(z) + 0.16, tom = cor(Math.floor(q / 9) % 2 ? '#b3261f' : '#e0b021');
-    sol.push({ p: [mx, yy + 2.45, z], s: [1.55, 0.55, 1.55], r: [0, 0.4 * q, 0], c: tom }); cabo.push({ p: [mx, yy + 1.25, z], s: [0.025, 2.5, 0.025] }, { p: [mx, yy + 0.37, z], s: [0.03, 0.74, 0.03] }); mesa.push({ p: [mx, yy + 0.74, z], s: [0.42, 0.03, 0.42], c: cor(q % 3 ? '#d8d2c4' : '#b3261f') });
-    for (const a of [0, Math.PI]) { const cx = mx + Math.cos(a) * 0.82; cad.push({ p: [cx, yy + 0.44, z], s: [0.42, 0.04, 0.42] }); enc.push({ p: [cx + Math.cos(a) * 0.2, yy + 0.66, z], s: [0.04, 0.46, 0.42] }); }
+    obstaculos.push({ x: mx, z, r: 0.42 }); sol.push({ p: [mx, yy + 2.45, z], s: [1.55, 0.55, 1.55], r: [0, 0.4 * q, 0], c: tom }); cabo.push({ p: [mx, yy + 1.25, z], s: [0.025, 2.5, 0.025] }, { p: [mx, yy + 0.37, z], s: [0.03, 0.74, 0.03] }); mesa.push({ p: [mx, yy + 0.74, z], s: [0.42, 0.03, 0.42], c: cor(q % 3 ? '#d8d2c4' : '#b3261f') });
+    for (const a of [0, Math.PI]) { const cx = mx + Math.cos(a) * 0.82; obstaculos.push({ x: cx, z, r: 0.26 }); cad.push({ p: [cx, yy + 0.44, z], s: [0.42, 0.04, 0.42] }); enc.push({ p: [cx + Math.cos(a) * 0.2, yy + 0.66, z], s: [0.04, 0.46, 0.42] }); }
   }
   poe(copias(new THREE.ConeGeometry(1, 1, 8, 1, true), fosco('#ffffff', 0.85, { side: THREE.DoubleSide, flatShading: true }), sol), copias(cil, fosco('#8d8a84', 0.5), cabo), copias(cil, fosco('#ffffff', 0.5), mesa), copias(cubo, fosco('#2a2c30', 0.6), [...cad, ...enc]));
   // Cordões de lâmpadas entre os postes e as fachadas.
@@ -154,18 +161,23 @@ function placas(poe) {
 
 // Gente parada: um corpo só por pose, copiado com roupas de cores diferentes.
 function figurantes(poe) {
-  const R = sorteio(57), camisas = ['#b8433a', '#e0ded6', '#2f5d7c', '#3a3a40', '#c9a13a', '#5f7f5a', '#7a4a78', '#d98a5a', '#8fa9bd'], calcas = ['#27324a', '#1f2024', '#5b5348', '#39424f'], peles = ['#8d5b3f', '#c58f6d', '#5a3827', '#e0b08f', '#a56f4c'], cabelos = ['#17100d', '#2b1a10', '#4a2f1c', '#0e0b0a'];
+  const R = sorteio(57), camisas = ['#b8433a', '#e0ded6', '#2f5d7c', '#3a3a40', '#c9a13a', '#5f7f5a', '#7a4a78', '#d98a5a', '#8fa9bd'];
   const poses = { sentado: [], empe: [] }, y = 1.06;
   for (let x = -13; x > -140; x -= 1.0 + R() * R() * 6) poses.sentado.push([x, y + 0.09, 0.72, R() < 0.4 ? Math.PI : (R() - 0.5) * 0.7, 1]); // na mureta
   for (let q = 0, mx = -40; mx > -158; q++, mx -= 3.35) { if (q % 9 === 8) continue; const z = -7.9 + (q % 2) * 1.5; for (const l of [-1, 1]) if (R() < 0.72) poses.sentado.push([mx + l * 0.8, alturaRua(z) + 0.16 + 0.56, z, l * (Math.PI / 2) + (R() - 0.5) * 0.4, 1]); }
-  for (let i = 0; i < 26; i++) { const x = -14 - R() * 120, z = -1.5 - R() * 4; const a = R() * 6.28, d = 0.42; poses.empe.push([x, alturaRua(z) + 0.16, z, a, 0.94 + R() * 0.12], [x - Math.sin(a) * 2 * d, alturaRua(z) + 0.16, z - Math.cos(a) * 2 * d, a + Math.PI + (R() - 0.5) * 0.5, 0.94 + R() * 0.12]); }
+  for (let i = 0; i < 26; i++) { const x = -14 - R() * 120, z = -1.6 - R() * 1.7; const a = R() * 6.28, d = 0.42; poses.empe.push([x, alturaRua(z) + 0.16, z, a, 0.94 + R() * 0.12], [x - Math.sin(a) * 2 * d, alturaRua(z) + 0.16, z - Math.cos(a) * 2 * d, a + Math.PI + (R() - 0.5) * 0.5, 0.94 + R() * 0.12]); }
+  for (const [x, , z] of poses.empe) obstaculos.push({ x, z, r: 0.2 });
   for (const [x, z, a] of [[16, 1, 1.4], [27, 0.9, -1.5], [27.8, 1.0, 1.6], [52, 0.9, 1.5], [31, -10.2, -1.6]]) poses.empe.push([x, alturaRua(z) + 0.17, z, a, 1]);
-  for (const [nome, lista] of Object.entries(poses)) {
-    const b = criarPessoa({ g: 3.4, mochila: false, semPose: true }), u = b.userData; if (nome === 'sentado') u.sentar(); else u.posar(0, 0.18, 0); if (nome === 'sentado') u.roupa(u.costurar()); b.updateMatrixWorld(true);
+  for (const [nome, lista] of Object.entries(poses)) copiarGente(poe, lista, camisas, (u) => (nome === 'sentado' ? u.sentar() : u.posar(0, 0.18, 0)), {}, nome === 'sentado');
+}
+export function copiarGente(poe, lista, camisas, posar, op = {}, costura = false, apaga = 0.35) {
+  const calcas = op.calcas || ['#27324a', '#1f2024', '#5b5348', '#39424f'], peles = ['#8d5b3f', '#c58f6d', '#5a3827', '#e0b08f', '#a56f4c'], cabelos = ['#17100d', '#2b1a10', '#4a2f1c', '#0e0b0a'];
+  {
+    const b = criarPessoa({ g: 3.4, mochila: false, semPose: true, ...op }), u = b.userData; posar(u); if (costura) u.roupa(u.costurar()); b.updateMatrixWorld(true);
     const por = new Map(); b.traverse((o) => { if (!o.isMesh) return; let g = o.geometry; const n = g.drawRange.count; const c = new THREE.BufferGeometry(), ix = Array.from(g.index.array.subarray(0, Math.min(g.index.count, n))), nv = ix.reduce((a, v) => Math.max(a, v), 0) + 1; c.setAttribute('position', new THREE.BufferAttribute(g.attributes.position.array.slice(0, nv * 3), 3)); c.setAttribute('normal', new THREE.BufferAttribute(g.attributes.normal.array.slice(0, nv * 3), 3)); c.setIndex(ix); c.applyMatrix4(o.matrixWorld); const l = por.get(o.material) || []; l.push(c); por.set(o.material, l); });
     [...por.entries()].forEach(([m, l], j) => {
       const paleta = [camisas, calcas, peles, cabelos], q = [u.materiais.jaqueta, u.materiais.calca, u.materiais.pele, u.materiais.cabelo].indexOf(m), R2 = sorteio(200 + q);
-      if (q >= 0) m.color.set('#ffffff'); const o = copias(mergeGeometries(l), m, lista.map(([x, yy, z, r, s]) => ({ p: [x, yy, z], r: [0, r, 0], s: [s, s, s], ...(q >= 0 ? { c: cor(paleta[q][Math.floor(R2() * paleta[q].length)]).lerp(cor('#8a857c'), q === 0 ? 0.35 : 0) } : {}) }))); o.castShadow = false; o.layers.set(2); poe(o); // camada 2: fora do espelho e das sombras
+      if (q >= 0) m.color.set('#ffffff'); const o = copias(mergeGeometries(l), m, lista.map(([x, yy, z, r, s]) => ({ p: [x, yy, z], r: [0, r, 0], s: [s, s, s], ...(q >= 0 ? { c: cor(paleta[q][Math.floor(R2() * paleta[q].length)]).lerp(cor('#8a857c'), q === 0 ? apaga : 0) } : {}) }))); o.castShadow = false; o.layers.set(2); poe(o); // camada 2: fora do espelho e das sombras
     });
   }
 }

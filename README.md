@@ -46,7 +46,9 @@ As alturas, o miolo das quadras e tudo depois da Francisco Sales são aproximado
 | W, A, D | andam | W segue em frente; A dá uma remada (impulso curto); D não faz nada |
 | S | tira o skate da mochila | guarda o skate |
 | Espaço | não faz nada | pula |
-| E | sobe no arco, quando estiver perto de uma das pontas | a mesma coisa |
+| E | sobe no arco ou fala com alguém, quando estiver perto | a mesma coisa |
+| Q | olha para trás | a mesma coisa |
+| 1, 2, 3 | escolhem a resposta na conversa | a mesma coisa |
 
 Em cima do arco a visão é em primeira pessoa: W anda, A e D corrigem o equilíbrio, e quem sai da linha cai e recomeça no pé do arco.
 No celular, os mesmos comandos aparecem como botões.
@@ -57,3 +59,15 @@ Quem passa pela porta do prédio sobe de elevador até a sala, em primeira pesso
 W, A, S e D andam, as setas dos lados viram a cabeça, arrastar olha em volta, a roda do mouse (ou dois dedos) aproxima e L apaga a luz.
 A posição e o tamanho das janelas seguem a fachada; a planta, os móveis e o lado do apartamento são inventados.
 `versoes/interativo-3/` guarda o código anterior à sala.
+
+### Virada de ano
+
+`src/festa.js` tem os fogos, os enfeites do viaduto, a gente de branco e as moças que olham e soltam um coração.
+`src/missao.js` tem a missão da cerveja: a voz do vendedor guia até ele na Sapucaí, a conversa define o preço, e a latinha é bebida em seis goles.
+Cada gole aumenta a tontura, que entorta o caminho e passa pouco mais de um minuto depois do último.
+A Rua Sapucaí agora é aberta para andar até o palco (`src/ruas.js`).
+
+`src/centro.js` monta o começo da avenida, no Centro: as torres do conjunto Sulacap e Sul América, o residencial da esquina e o prédio de vidro.
+Posições vindas do OpenStreetMap (© colaboradores do OpenStreetMap); alturas e fachadas aproximadas pelo Street View de abril de 2024.
+O contorno do Parque Municipal, em `src/base.js`, também vem do mapa.
+`versoes/interativo-4/` guarda o código anterior à virada.

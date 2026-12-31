@@ -6,6 +6,9 @@ import { criarMotor } from './motor.js';
 import { criarSom } from './som.js';
 import { criarVida } from './vida.js';
 import { criarCasa } from './casa.js';
+import { criarFesta, BARES } from './festa.js';
+import { criarMissao } from './missao.js';
+import { FIM } from './ruas.js';
 import { postes, sombraDe, obstaculos, blocos, luzesExtras, alturaRua, limitar, suave, mix } from './base.js';
 import { PLANO_VIADUTO, PLANO_SUBIDA } from './roteiro.js';
 
@@ -18,11 +21,13 @@ async function iniciar() {
   const gl = new THREE.WebGLRenderer({ canvas: tela, antialias: false, powerPreference: 'high-performance' });
   gl.setPixelRatio(1); gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.ACESFilmicToneMapping;
   blocos.lado = 90;
-  const { cena, lua, janelaCasa, carros } = criarCena({ ruas: true }), pessoa = criarPessoa(); cena.add(pessoa);
+  const { cena, lua, janelaCasa, carros } = criarCena({ ruas: true }), pessoa = criarPessoa({ altura: 0.76 }); cena.add(pessoa);
   const motor = criarMotor(gl, cena, { W: 960, H: 540, samples: 4, sombra: 1024, vivo: true }), { cam, focos, fim } = motor; cam.layers.enable(2);
   await espera(); await pessoa.userData.gravar((k) => { $('carga').textContent = `Costurando a roupa… ${Math.round(k * 100)}%`; });
   const vida = await criarVida(cena, (k) => { $('carga').textContent = `Chamando os skatistas… ${Math.round(k * 100)}%`; }, pessoa); const { piloto, arco } = vida;
-  const casa = criarCasa(cena);
+  const casa = criarCasa(cena), festa = await criarFesta(cena, (k) => { $('carga').textContent = `Arrumando a festa… ${Math.round(k * 100)}%`; }), missao = criarMissao(cena, [pessoa, piloto.p]); pessoa.userData.gravarGoles();
+  // Dois carros descem a avenida no sentido contrário e viram na Itambé.
+  const descem = [0, 1].map((i) => { const c = carros[i].clone(); cena.add(c); return { c, u: i * 190, v: 9 }; });
   $('carga').textContent = 'Acendendo os postes…'; await espera();
 
   // ---- Luzes: a cada quadro vão para a placa só as que importam para o que está na tela.
@@ -53,25 +58,26 @@ async function iniciar() {
   }
 
   // ---- Onde dá para pisar.
-  const chao = (x, z) => { const a = Math.abs(x); return z >= 0 ? mix(0.02, 0.17, suave(5.1, 5.25, a)) : z > -9 ? 0.02 : alturaRua(z) + mix(0.02, 0.17, suave(6.5, 6.7, a)) + (x > 9.6 ? subidaRampa(x) + 0.03 : 0); };
+  const chao = (x, z) => { const a = Math.abs(x); if (x < -9.9) return z > -9.8 && z < 1 ? alturaRua(z) + 0.16 : 0.17; return z >= 0 ? mix(0.02, 0.17, suave(5.1, 5.25, a)) : z > -9 ? 0.02 : alturaRua(z) + mix(0.02, 0.17, suave(6.5, 6.7, a)) + (x > 9.6 ? subidaRampa(x) + 0.03 : 0); };
   const naPorta = (z) => Math.abs(z - PORTAO.z) < 0.5;
   function livre(x, z) {
     if (z > 398 || z < -318) return false;
+    if (x < -9.1 && z > -9.6 && z < 1) return x > FIM && z < 0.3 && z > (x > -10 ? -8.6 : -9.5) && (x < -9.9 || z < -0.25);
     if (z >= 0) return Math.abs(x) < 7.25;
-    if (z > -8.6) return Math.abs(x) < 9.2; // a Sapucaí e a Itambé são só cenário
+    if (z > -8.6) return x < 9.2; // a Itambé é só cenário
     if (x > 9.3) { if (z > -104.3 || z < -113.8) return false; return naPorta(z) ? x < 18 : x < 14.4; }
     return Math.abs(x) < 9.35;
   }
   function mover(p, dx, dz) {
     if (livre(p.x + dx, p.z)) p.x += dx; if (livre(p.x, p.z + dz)) p.z += dz;
-    for (const o of [...obstaculos, ...vida.turma.map((q) => ({ x: q.x, z: q.z, r: 0.3 })), ...carros.flatMap((c) => [-1.3, 0, 1.3].map((d) => ({ x: c.position.x, z: c.position.z + d, r: 0.95 })))]) {
+    for (const o of [...obstaculos, ...vida.turma.map((q) => ({ x: q.x, z: q.z, r: 0.3 })), ...descem.map((o) => ({ x: o.c.position.x, z: o.c.position.z, r: 1.3 })), ...carros.flatMap((c) => [-1.3, 0, 1.3].map((d) => ({ x: c.position.x, z: c.position.z + d, r: 0.95 })))]) {
       const x = p.x - o.x, z = p.z - o.z, d = Math.hypot(x, z), m = o.r + 0.26;
       if (d < m && d > 1e-4) { const nx = o.x + (x / d) * m, nz = o.z + (z / d) * m; if (livre(nx, nz)) { p.x = nx; p.z = nz; } }
     }
   }
 
   // ---- Estado
-  const INICIOS = { viaduto: [6.0, 131], avenida: [8.1, -46], portaria: [8.1, -98], janela: [8.1, -98] };
+  const INICIOS = { viaduto: [6.0, 131], avenida: [8.1, -46], sapucai: [-14, -4.32], portaria: [8.1, -98], janela: [8.1, -98] };
   const g = { x: 6, z: 131, r: 0, dist: 0, vel: 0, anda: 0, modo: 'inicio', sozinho: false, janela: 0, chegou: 0, t: 0, skate: false };
   const orb = { yaw: 0, pitch: 0.1, dist: 5.2, solta: 0 }, aer = { yaw: 2.6, pitch: 0.5, dist: 150 };
   const camP = new THREE.Vector3(), camO = new THREE.Vector3(), teclas = new Set(), vara = { x: 0, y: 0 }; let firme = false;
@@ -135,7 +141,7 @@ async function iniciar() {
       const m = (k) => (teclas.has(k) ? 1 : 0), corre = teclas.has('r'), quer = limitar(m('f') - m('t') - vara.y, -1, 1), lat = limitar(m('d') - m('e') + vara.x, -1, 1); A.t += dt;
       A.v += ((quer > 0 ? quer * (corre ? 1.7 : 1.05) : quer * 0.6) - A.v) * Math.min(1, dt * 5); const r = Math.abs(A.v);
       // O corpo balança sozinho, e quanto mais longe do meio, mais puxa para fora.
-      const vento = (Math.sin(A.t * 1.13 + 0.6) + 0.7 * Math.sin(A.t * 2.07 + 2) + 0.5 * Math.sin(A.t * 0.61)) * 0.062 * limitar(A.t / 2.5), alvoL = lat * 0.42 + (vento + A.x * 0.42) * limitar(0.12 + r * 0.95, 0, 1.5);
+      const vento = (Math.sin(A.t * 1.13 + 0.6) + 0.7 * Math.sin(A.t * 2.07 + 2) + 0.5 * Math.sin(A.t * 0.61)) * 0.062 * limitar(A.t / 2.5), alvoL = lat * 0.42 + (vento * (1 + missao.beb * 0.6) + A.x * 0.42) * limitar(0.12 + r * 0.95, 0, 1.5);
       A.lado += (alvoL - A.lado) * Math.min(1, dt * 6); A.x += A.lado * dt; A.z += A.d * A.v * dt; g.dist += A.v * dt; g.vel = r; g.anda = limitar(r / 0.9);
       if (Math.abs(A.x) > a.meia) { Object.assign(A, { fase: 'cai', queda: 0, y: 0 }); $('aviso').classList.remove('ver'); som.queda(); }
       else if (Math.abs(A.z - a.c) > a.ponta + 0.05) { const passou = (A.z - a.c) * A.d > 0; A.z = a.c + Math.sign(A.z - a.c) * (a.ponta + 0.04); if (passou || A.v < 0) sairDoArco(passou ? 'Você atravessou o arco.' : ''); }
@@ -146,9 +152,20 @@ async function iniciar() {
     pessoa.position.set(g.x, a.y(A.z) + A.y, g.z); pessoa.userData.posar(g.dist, g.anda, g.t); INCL.identity(); INCL.elements[9] = -incl; pessoa.matrix.makeRotationY(h).setPosition(pessoa.position).multiply(INCL); pessoa.matrixWorldNeedsUpdate = true;
   }
   const INCL = new THREE.Matrix4();
-  const comecarEm = (onde) => { fimDoArco(); fimDaCasa(); clarear(); g.skate = false; [g.x, g.z] = INICIOS[onde]; Object.assign(g, { r: 0, vel: 0, anda: 0, janela: 0, chegou: 0, sozinho: false, modo: 'seguir' }); orb.yaw = 0; orb.pitch = 0.1; orb.dist = 5.2; firme = false; pessoa.visible = true; document.body.dataset.modo = 'seguir'; botoes(); if (onde === 'janela') entrarEmCasa(true); };
+  const comecarEm = (onde) => { fimDoArco(); fimDaCasa(); clarear(); orb.vira = 0; if (missao.fase !== 'procura' || g.modo === 'inicio') { missao.reiniciar(); } missao.conversa = null; mostrarFala(null); escreverMissao(); g.skate = false; [g.x, g.z] = INICIOS[onde]; Object.assign(g, { r: 0, vel: 0, anda: 0, janela: 0, chegou: 0, sozinho: false, modo: 'seguir' }); g.r = orb.yaw = onde === 'sapucai' ? Math.PI / 2 : 0; orb.pitch = 0.1; orb.dist = 5.2; firme = false; pessoa.visible = true; document.body.dataset.modo = 'seguir'; botoes(); if (onde === 'janela') entrarEmCasa(true); };
   const modoCam = (m) => { g.modo = m; document.body.dataset.modo = m; firme = m === 'aerea' && g.chegou ? firme : false; botoes(); };
-  function botoes() { $('b-luz').hidden = $('b-fora').hidden = C.fase !== 'livre'; const cl = C.on ? 'Apagar a luz' : 'Acender a luz'; $('b-luz').innerHTML = toque ? cl : `${cl} <kbd>L</kbd>`; $('b-skate').textContent = g.skate ? 'Guardar o skate' : 'Pegar o skate'; $('b-skate').setAttribute('aria-pressed', g.skate); $('b-skate').hidden = !!g.chegou || !!C.fase; $('manobras').hidden = !g.skate || !!g.chegou; const conv = g.modo === 'arco' ? 'Descer do arco' : 'Andar por cima do arco'; $('b-arco').innerHTML = toque ? conv : `${conv} <kbd>E</kbd>`; $('b-camera').textContent = g.modo === 'aerea' ? 'Ver de perto' : 'Vista aérea'; $('b-camera').hidden = !!g.chegou || !!C.fase; $('b-sozinho').textContent = g.sozinho ? 'Assumir o controle' : 'Andar até o prédio'; $('b-sozinho').setAttribute('aria-pressed', g.sozinho); $('b-sozinho').hidden = !!g.chegou || !!C.fase; $('fim').hidden = g.modo !== 'aerea' || !g.chegou; }
+  const virar = () => { if (g.modo === 'seguir') { orb.vira = Math.PI; orb.solta = 1.2; } else if (g.modo === 'aerea') aer.yaw += Math.PI; };
+  // Caixa de fala: serve para a conversa, com respostas, e para a voz do vendedor ao longe, sem respostas.
+  let sumeFala = 0; const mostrarFala = (f) => {
+    $('fala').hidden = !f; if (!f) return; sumeFala = f.opcoes ? 1e9 : g.t + 4.5; $('aviso').classList.remove('ver'); $('dica').classList.add('some'); $('fala').classList.toggle('grito', !f.opcoes); $('quem').textContent = f.quem; $('diz').textContent = f.texto;
+    $('respostas').replaceChildren(...(f.opcoes || []).map(([t], i) => { const b = document.createElement('button'); b.textContent = t; if (!toque) { const k = document.createElement('kbd'); k.textContent = ` ${i + 1}`; b.append(k); } b.onclick = () => responder(i); return b; }));
+  };
+  const responder = (i) => { if (!missao.conversa?.opcoes[i]) return; const r = missao.responder(i); mostrarFala(missao.conversa); if (r === 'comprou') { som.latinha(); avisar(`Você pagou R$ ${missao.pago}. Saúde e feliz ano novo!`, 5); } else som.clique(); escreverMissao(); };
+  const pedir = () => { const p = missao.perto(g); if (!p || g.modo !== 'seguir' || missao.conversa) return; if (!g.skate) g.r = Math.atan2(g.x - p.x, g.z - p.z); mostrarFala(missao.falar(p)); som.clique(); escreverMissao(); };
+  const lado = (x, z) => { let a = Math.atan2(g.x - x, g.z - z) - orb.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(a) < 0.6 ? 'à frente' : Math.abs(a) > 2.4 ? 'atrás de você' : a > 0 ? 'à esquerda' : 'à direita'; };
+  const acontecer = (l) => { for (const e of l) { if (e === 'fechou') mostrarFala(null); else if (e === 'gole') som.gole(); else if (e === 'acabou') avisar('Acabou a latinha. Tente andar em linha reta agora.', 6); else mostrarFala({ quem: `Voz ${lado(e.x, e.z)}, a uns ${Math.max(5, Math.round(e.d / 5) * 5)} m`, texto: `“${e.grito}”` }); } if (g.t > sumeFala) { sumeFala = 1e9; mostrarFala(null); } };
+  let escrito = ''; const escreverMissao = () => { const t = missao.texto(); if (t !== escrito) $('missao').innerHTML = escrito = t; };
+  function botoes() { $('b-virar').hidden = !!g.chegou || !!C.fase || g.modo === 'arco'; $('b-virar').innerHTML = toque ? 'Virar' : 'Olhar para trás <kbd>Q</kbd>'; $('b-luz').hidden = $('b-fora').hidden = C.fase !== 'livre'; const cl = C.on ? 'Apagar a luz' : 'Acender a luz'; $('b-luz').innerHTML = toque ? cl : `${cl} <kbd>L</kbd>`; $('b-skate').textContent = g.skate ? 'Guardar o skate' : 'Pegar o skate'; $('b-skate').setAttribute('aria-pressed', g.skate); $('b-skate').hidden = !!g.chegou || !!C.fase; $('manobras').hidden = !g.skate || !!g.chegou; const conv = g.modo === 'arco' ? 'Descer do arco' : 'Andar por cima do arco'; $('b-arco').innerHTML = toque ? conv : `${conv} <kbd>E</kbd>`; $('b-camera').textContent = g.modo === 'aerea' ? 'Ver de perto' : 'Vista aérea'; $('b-camera').hidden = !!g.chegou || !!C.fase; $('b-sozinho').textContent = g.sozinho ? 'Assumir o controle' : 'Andar até o prédio'; $('b-sozinho').setAttribute('aria-pressed', g.sozinho); $('b-sozinho').hidden = !!g.chegou || !!C.fase; $('fim').hidden = g.modo !== 'aerea' || !g.chegou; }
 
   // ---- Controles
   const MAPA = { KeyW: 'f', ArrowUp: 'f', ArrowDown: 't', KeyA: 'e', ArrowLeft: 'e', KeyD: 'd', ArrowRight: 'd', ShiftLeft: 'r', ShiftRight: 'r' };
@@ -158,7 +175,7 @@ async function iniciar() {
     if (C.fase) { const k = CASA[e.code]; if (k) { teclas.add(k); e.preventDefault(); } else if (e.code === 'KeyL' && !e.repeat) apagar(); else if (e.code === 'KeyM' && !e.repeat) $('b-som').click(); return; }
     if (g.skate) { if (e.code === 'KeyA') { if (!e.repeat) remar(); return; } if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) pular(); return; } if (e.code === 'KeyD') return; } // no skate a direção fica nas setas
     const k = MAPA[e.code]; if (k) { teclas.add(k); if (k !== 'r') { g.sozinho = false; botoes(); $('dica').classList.add('some'); } e.preventDefault(); return; }
-    if (e.repeat) return; if (e.code === 'KeyS') alternarSkate(); if (e.code === 'KeyE' && !$('b-arco').hidden) $('b-arco').click(); if (e.code === 'KeyC' && g.modo !== 'arco') $('b-camera').click(); if (e.code === 'KeyP' && g.modo !== 'arco') $('b-sozinho').click(); if (e.code === 'KeyM') $('b-som').click();
+    if (e.repeat) return; if (e.code === 'KeyS') alternarSkate(); if (/^(Digit|Numpad)[1-3]$/.test(e.code)) responder(+e.code.slice(-1) - 1); if (e.code === 'Escape' && missao.conversa) { missao.conversa = null; mostrarFala(null); } if (e.code === 'KeyE') { if (!$('b-arco').hidden) $('b-arco').click(); else if (!$('b-pedir').hidden) pedir(); } if (e.code === 'KeyQ') virar(); if (e.code === 'KeyC' && g.modo !== 'arco') $('b-camera').click(); if (e.code === 'KeyP' && g.modo !== 'arco') $('b-sozinho').click(); if (e.code === 'KeyM') $('b-som').click();
   });
   addEventListener('keyup', (e) => { teclas.delete(MAPA[e.code]); teclas.delete(CASA[e.code]); }); addEventListener('blur', () => teclas.clear());
   const dedos = new Map(); let pinca = 0;
@@ -180,6 +197,7 @@ async function iniciar() {
   $('b-sozinho').onclick = () => { g.sozinho = !g.sozinho; if (g.sozinho) $('dica').classList.add('some'); botoes(); };
   $('b-remar').addEventListener('pointerdown', remar); $('b-pular').addEventListener('pointerdown', pular);
   $('b-skate').onclick = () => alternarSkate(); $('b-arco').onclick = () => (g.modo === 'arco' ? sairDoArco() : subirNoArco()); $('b-arco').addEventListener('click', () => $('b-arco').blur());
+  $('b-virar').onclick = virar; $('b-pedir').onclick = () => { pedir(); $('b-pedir').blur(); };
   $('b-luz').onclick = apagar; $('b-fora').onclick = sairDeCasa;
   $('b-som').onclick = () => { const on = som.alternar(); $('b-som').textContent = on ? 'Som ligado' : 'Som desligado'; $('b-som').setAttribute('aria-pressed', on); };
   for (const b of document.querySelectorAll('[data-inicio]')) b.onclick = () => { comecarEm(b.dataset.inicio); som.ligar(); $('dica').classList.remove('some'); b.blur(); };
@@ -187,7 +205,7 @@ async function iniciar() {
 
   // ---- Trajeto automático até a porta
   function rumo() {
-    if (g.z > 2) return [6.0, g.z - 4]; if (g.z > -12) return [8.0, g.z - 4]; if (g.x > 9.4 && g.z < -104) return Math.abs(g.z - PORTAO.z) > 0.25 && g.x < 13.6 ? [Math.max(g.x, 11), PORTAO.z] : [19, PORTAO.z];
+    if (g.x < -7.4 && g.z > -9.7) return [g.x + 3, -4.32]; if (g.z > 2) return [6.0, g.z - 4]; if (g.z > -12) return [8.0, g.z - 4]; if (g.x > 9.4 && g.z < -104) return Math.abs(g.z - PORTAO.z) > 0.25 && g.x < 13.6 ? [Math.max(g.x, 11), PORTAO.z] : [19, PORTAO.z];
     if (g.z > -109.5) return [8.1, g.z - 4]; if (g.z < -116) return [8.1, g.z + 4]; return [11, PORTAO.z];
   }
   const giro = (a, b) => { let d = (b - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
@@ -201,8 +219,15 @@ async function iniciar() {
     });
   }
 
+  const RD = 8.4, ATE = 306, CURVA = (Math.PI / 2) * RD; // desce de z=-318 até -12 e vira à esquerda, para a Itambé
+  const lugarDesce = (u) => { if (u < ATE) return [-2.6, -318 + u, Math.PI]; if (u < ATE + CURVA) { const a = (u - ATE) / RD; return [-2.6 + RD * (1 - Math.cos(a)), -12.4 + RD * Math.sin(a), Math.PI + a]; } return [-2.6 + RD + u - ATE - CURVA, -4, Math.PI * 1.5]; };
+  function descida(dt) {
+    descem.forEach((o, i) => { const [x, z, r] = lugarDesce(o.u), fx = -Math.sin(r), fz = -Math.cos(r); let folga = 1e9; for (const q of [g, ...festa.mocas.lista.filter((m) => m.p.visible).map((m) => m.p.position), ...carros.map((c) => c.position), descem[1 - i].c.position]) { const dx = q.x - x, dz = q.z - z, a = dx * fx + dz * fz, l = Math.abs(dx * fz - dz * fx); if (a > 0 && l < 2) folga = Math.min(folga, a - 4); }
+      const max = o.u > ATE - 25 ? 5 : 10; o.v += limitar((folga < 22 ? Math.max(0, folga - 1.5) * 0.5 : max) - o.v, -14 * dt, 3 * dt); o.u += Math.max(0, o.v) * dt; if (o.u > ATE + CURVA + 105) o.u = 0; const y = alturaRua(z); o.c.visible = true; o.c.position.set(x, y + 0.02, z); o.c.rotation.set(Math.cos(r) * (z < -9 ? 0.045 : 0), r, 0, 'YXZ'); });
+  }
   // ---- Câmera: atrás da pessoa, encurtando quando um muro entra no caminho.
-  const caibo = (x, y, z) => { if (z >= -0.5) return y > 0.3 && (y > 1.35 || Math.abs(x) < 7.3 || Math.abs(x) > 8); const h = y - alturaRua(z); if (h < 0.3) return false; if (z > -8.8) return Math.abs(x) < 14; if (h < 4.6 && (x > 9.4 && !(x < 14 && z < -103.5 && z > -114) || x < -9.4)) return false; if (h < 6.6 && x > 9.4 && z < -61 && z > -85) return false; return !TORRES.some((t) => Math.abs(x - t.x) < 15 && Math.abs(z - t.z) < 15 && h < 64); };
+  const troncos = obstaculos.filter((o) => o.r === 0.3);
+  const caibo = (x, y, z) => { if (z < 0 && y - alturaRua(z) < 4.5 && troncos.some((o) => Math.hypot(o.x - x, o.z - z) < 0.6)) return false; if (z >= -0.5) return y > 0.3 && (y > 1.35 || Math.abs(x) < 7.3 || Math.abs(x) > 8); const h = y - alturaRua(z); if (h < 0.3) return false; if (z > -9.4 && x < -9) return x > FIM - 0.6; if (z > -8.8) return x < 14; if (x < -9.4 && x > -166 && z > -26 && h < 24) return false; if (h < 4.6 && (x > 9.4 && !(x < 14 && z < -103.5 && z > -114) || x < -9.4)) return false; if (h < 6.6 && x > 9.4 && z < -61 && z > -85) return false; return !TORRES.some((t) => Math.abs(x - t.x) < 15 && Math.abs(z - t.z) < 15 && h < 64); };
   const dirDe = (yaw, pitch) => new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
   let distR = 5.2;
   function camera(dt) {
@@ -222,18 +247,19 @@ async function iniciar() {
       if (g.chegou && !dedos.size) aer.yaw += dt * 0.02; aer.volta = Math.min(1, (aer.volta ?? 1) + dt / 5); const c = aer.centro ? aer.centro.clone().lerp(CENTRO, suave(0, 1, aer.volta)) : CENTRO;
       alvoP = CENTRO.clone().addScaledVector(dirDe(aer.yaw, aer.pitch), aer.dist); alvoO = c; rapidez = g.chegou ? 8 : 2.6;
     } else {
+      if (orb.vira) { const k = Math.min(orb.vira, dt * 6.5); orb.yaw += k; orb.vira -= k; }
       orb.solta -= dt; if (g.vel > 0.3 && orb.solta < 0 && !dedos.size) orb.yaw += giro(orb.yaw, g.r) * Math.min(1, dt * (g.skate ? 1.9 : 1.1)) * (Math.abs(giro(orb.yaw, g.r)) < 2.2 ? 1 : 0);
       const o = new THREE.Vector3(g.x, chao(g.x, g.z) + 1.55, g.z), lado = new THREE.Vector3(Math.cos(orb.yaw), 0, -Math.sin(orb.yaw)), d = dirDe(orb.yaw, orb.pitch); o.addScaledVector(lado, -0.55 * limitar(orb.dist / 5));
       let L = 0.8; for (; L < orb.dist; L += 0.2) { const q = o.clone().addScaledVector(d, L + 0.2); if (!caibo(q.x, q.y, q.z)) break; } L = Math.min(L, orb.dist); distR += (L - distR) * Math.min(1, dt * (L < distR ? 14 : 2.5));
       alvoP = o.clone().addScaledVector(d, distR); alvoO = o.clone().addScaledVector(d, -4); alvoO.y += 0.35; rapidez = 12;
     }
     const k = firme ? 1 - Math.exp(-dt * rapidez) : 1; camP.lerp(alvoP, k); camO.lerp(alvoO, k); firme = true;
-    cam.position.copy(camP); cam.fov = innerWidth < innerHeight ? fov * 1.35 : fov; cam.updateProjectionMatrix(); cam.lookAt(camO); cam.updateMatrixWorld();
+    cam.position.copy(camP); cam.fov = innerWidth < innerHeight ? fov * 1.35 : fov; cam.updateProjectionMatrix(); cam.lookAt(camO); if (missao.beb && g.modo === 'seguir' && !calmo) { cam.rotateZ(missao.beb * 0.045 * Math.sin(g.t * 0.83)); cam.rotateY(missao.beb * 0.02 * Math.sin(g.t * 0.61 + 1)); } cam.updateMatrixWorld();
   }
   const CENTRO = new THREE.Vector3(38, 40, -108), JANELA = casa.g.position.clone().add(new THREE.Vector3(-8.3, 1.65, 13)), v3 = (x, y, z) => JANELA.clone().add(new THREE.Vector3(x, y, z));
   const recuo = new THREE.CatmullRomCurve3([v3(0, 0.2, 7), v3(-3, 1.5, 16), v3(-14, 6, 34), v3(-34, 14, 58), v3(-62, 22, 84)], false, 'centripetal');
 
-  let ultFase = 0, remando = 0, noAr = false;
+  let convite = '', ultFase = 0, remando = 0, noAr = false;
   function passo(dt) {
     g.t += dt;
     if (A.fase) passoArco(dt); if (C.fase) passoCasa(dt);
@@ -244,6 +270,7 @@ async function iniciar() {
         let a = (teclas.has('d') ? 1 : 0) - (teclas.has('e') ? 1 : 0) + vara.x, b = (teclas.has('f') ? 1 : 0) - (teclas.has('t') ? 1 : 0) - vara.y; const m = Math.hypot(a, b);
         if (m > 0.12) { a /= m; b /= m; forca = Math.min(1, m); const y = g.modo === 'aerea' ? aer.yaw : orb.yaw; fx = a * Math.cos(y) - b * Math.sin(y); fz = -a * Math.sin(y) - b * Math.cos(y); }
       }
+      if (forca && missao.beb) { const w = missao.beb * (0.46 * Math.sin(g.t * 0.9) + 0.24 * Math.sin(g.t * 2.1 + 1)), c = Math.cos(w), s = Math.sin(w); [fx, fz] = [fx * c - fz * s, fx * s + fz * c]; } // passo torto de quem bebeu
       if (g.skate) { // acelera devagar, desliza sem remar e só vira em curva; pedir para trás freia
         const quer = Math.atan2(-fx, -fz), dif = forca ? giro(g.r, quer) : 0, volta = Math.abs(dif) > 2.3 && g.vel > 0.6; remando = forca && !volta ? 1 : 0;
         g.vel += ((remando ? forca * 3.4 : 0) - g.vel) * Math.min(1, dt * (volta ? 2.6 : remando && g.vel < 3.4 ? 0.9 : 0.35));
@@ -262,9 +289,11 @@ async function iniciar() {
     if (g.skate) { const voa = piloto.alto > 0; if (noAr && !voa) som.passo(3); noAr = voa; }
     piloto.g.visible = g.skate && !g.chegou;
     const conv = g.modo === 'arco' ? A.fase === 'anda' : !A.fase && !!pePerto(); if (conv === $('b-arco').hidden) { $('b-arco').hidden = !conv; if (conv) botoes(); }
-    som.skate(Math.min(vida.passo(dt, g.t, g, camP, camP.y > 45), g.skate && g.vel > 0.25 && !piloto.alto ? 1 + 9 / g.vel : 1e9)); transito(dt); const tr = (g.t % 48) * 13 - 260; cena.userData.composicao.position.x = tr; som.trem(Math.hypot(tr + 33 - camP.x, 62 - camP.z, camP.y + 6));
+    som.skate(Math.min(vida.passo(dt, g.t, g, camP, camP.y > 45), g.skate && g.vel > 0.25 && !piloto.alto ? 1 + 9 / g.vel : 1e9)); transito(dt); descida(dt); const tr = (g.t % 48) * 13 - 260; cena.userData.composicao.position.x = tr; som.trem(Math.hypot(tr + 33 - camP.x, 62 - camP.z, camP.y + 6));
     const alto = camP.y > 28; cena.userData.fluxo.visible = alto; cena.userData.fluxo.material.uniforms.tempo.value = g.t; som.altura(g.modo === 'casa' ? 0 : limitar((camP.y - 10) / 80));
     janelaCasa.acender(g.janela);
+    acontecer(missao.passo(dt, g.t, g, g.modo === 'seguir' && !A.fase && !C.fase && !g.chegou)); escreverMissao(); const alvoP = g.modo === 'seguir' && !A.fase && !C.fase && !missao.conversa ? missao.perto(g) : null, chave = alvoP ? missao.convite(alvoP) : ''; if (chave !== convite) { convite = chave; $('b-pedir').hidden = !chave; if (chave) $('b-pedir').innerHTML = toque ? chave : `${chave} <kbd>E</kbd>`; }
+    festa.passo(dt, g.t, g, cam, som, gl.domElement.height, g.modo === 'casa'); const dp = Math.hypot(camP.x - limitar(camP.x, FIM, -34), camP.z + 6, camP.y); som.batuque(g.modo === 'casa' ? 0.03 : 0.42 / (1 + (dp / 22) ** 2)); fim.uniforms.beb.value = g.modo === 'seguir' || g.modo === 'arco' ? missao.beb * (calmo ? 0.4 : 1) : 0; fim.uniforms.tb.value = g.t;
   }
 
   // ---- Resolução: sobe e desce sozinha para manter o movimento fluido.
@@ -292,6 +321,6 @@ async function iniciar() {
   let lento = 0, calma = 0, baixou = 0;
   gl.setRenderTarget(motor.rts.quadroRT); await gl.compileAsync(cena, cam); gl.setRenderTarget(null); casa.g.visible = false;
   g.x = 6; g.z = 131; orb.yaw = -0.12; botoes(); if (location.hash === '#painel') $('painel').hidden = false;
-  desenhar(0.016); window.jogo = { gl, motor, cena, focos, postes, ajustar, por: (e) => { escala = e; ajustar(); },  g, orb, aer, desenhar, comecarEm, modoCam, teclas, livre, frota, vida, cam, A, piloto, alternarSkate, subirNoArco, C, casa, entrarEmCasa, sairDeCasa, apagar }; $('carga').hidden = true; $('inicios').hidden = false; $('inicio').classList.add('pronto'); requestAnimationFrame(laco);
+  desenhar(0.016); window.jogo = { gl, motor, cena, focos, postes, ajustar, por: (e) => { escala = e; ajustar(); },  g, orb, aer, desenhar, comecarEm, modoCam, teclas, livre, frota, vida, cam, A, piloto, alternarSkate, subirNoArco, C, casa, festa, missao, BARES, descem, virar, pedir, responder, entrarEmCasa, sairDeCasa, apagar }; $('carga').hidden = true; $('inicios').hidden = false; $('inicio').classList.add('pronto'); requestAnimationFrame(laco);
 }
 iniciar().catch((e) => { console.error(e); $('carga').textContent = 'Este navegador não conseguiu abrir a cena 3D. Tente no Chrome, Edge ou Safari atualizado, com aceleração gráfica ligada.'; });

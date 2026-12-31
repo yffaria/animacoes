@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Monjolo interativo</title>
-<meta name="description" content="Passeio noturno em 3D pelo Viaduto Santa Tereza e pela avenida Assis Chateaubriand, em Belo Horizonte, até o condomínio Parque Monjolo. Quem abre controla uma pessoa a pé e a câmera, com teclado, mouse ou toque, em uma rua molhada iluminada por postes.">
+<meta name="description" content="Virada de ano em 3D. Passeio noturno pelo Viaduto Santa Tereza e pela avenida Assis Chateaubriand, em Belo Horizonte, até o condomínio Parque Monjolo. Quem abre controla uma pessoa a pé e a câmera, com teclado, mouse ou toque, em uma rua molhada iluminada por postes.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--luz:#ffc873;--papel:#fff6e6;--noite:#15121a}
@@ -26,6 +26,7 @@ body:not([data-modo=inicio]) #inicio,body[data-modo=inicio] #barra,body[data-mod
 #barra{position:fixed;top:14px;right:14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 #dica{position:fixed;left:50%;bottom:28px;translate:-50% 0;margin:0;padding:10px 18px;width:max-content;max-width:calc(100vw - 32px);border-radius:6px;background:rgba(21,18,26,.76);text-align:center;transition:opacity 1.2s 3s;pointer-events:none}
 #dica.some{opacity:0}
+body:has(#fala:not([hidden])) #dica,body:has(#aviso.ver) #dica{visibility:hidden}
 .toque #dica{bottom:auto;top:76px}
 @media (max-width:480px){.toque #dica{top:124px}}
 .toque .mouse,body:not(.toque) .dedo,body:not(.toque) #vara{display:none}
@@ -44,6 +45,26 @@ body[data-modo=arco] #dica,body[data-modo=arco] #b-skate,body[data-modo=arco] #b
 #manobras{position:fixed;right:22px;bottom:44px;display:flex;flex-direction:column;gap:12px}
 #manobras button{width:92px;height:62px;padding:0}
 body[data-modo=casa] #dica{display:none}
+#missao{position:fixed;left:14px;top:14px;margin:0;padding:10px 14px;max-width:min(330px,42vw);border-radius:6px;border-left:3px solid var(--luz);background:rgba(21,18,26,.72);pointer-events:none}
+body[data-modo=inicio] #missao,body[data-modo=casa] #missao,body[data-modo=arco] #missao{display:none}
+.toque #b-virar{position:fixed;right:22px;bottom:200px;width:92px;height:52px;padding:0}
+#b-pedir{position:fixed;left:50%;bottom:104px;translate:-50% 0;background:var(--luz);color:#241a0c;border-color:var(--luz);font-weight:600;width:max-content;max-width:calc(100vw - 32px)}
+#b-pedir:hover{background:#ffd896}
+#b-pedir kbd{color:inherit}
+.toque #b-pedir{bottom:266px}
+#fala{position:fixed;left:50%;bottom:28px;translate:-50% 0;z-index:3;width:min(560px,calc(100vw - 28px));padding:14px 18px 16px;border-radius:6px;background:rgba(21,18,26,.92);border:1px solid rgba(255,246,230,.22)}
+#fala b{color:var(--luz)}
+#fala p{margin:.2rem 0 0}
+#respostas{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#respostas:empty{display:none}
+#respostas button:first-child{background:var(--luz);color:#241a0c;border-color:var(--luz);font-weight:600}
+#respostas button:first-child kbd{color:inherit}
+#fala.grito{pointer-events:none;width:max-content;max-width:min(560px,calc(100vw - 28px));background:rgba(21,18,26,.76)}
+.toque #fala.grito{bottom:auto;top:76px}
+@media (max-width:480px){.toque #fala.grito{top:178px}}
+body[data-modo=aerea] #missao{top:72px}
+@media (min-width:481px) and (max-width:1100px){#missao{top:72px}.toque:not([data-modo=casa]):not([data-modo=arco]) #aviso,.toque #dica,.toque #fala.grito{top:128px}}
+@media (max-width:480px){#missao{top:124px;max-width:calc(100vw - 28px);font-size:15px}body.toque:not([data-modo=casa]):not([data-modo=arco]) #aviso,body.toque #dica{top:178px}}
 @media (max-width:480px){.toque[data-modo=casa] #aviso{top:128px}}
 body[data-modo=aerea] #manobras,body:not(.toque) #manobras{display:none}
 #aviso{position:fixed;left:50%;bottom:28px;translate:-50% 0;margin:0;padding:10px 18px;width:max-content;max-width:calc(100vw - 32px);border-radius:6px;background:rgba(21,18,26,.76);text-align:center;opacity:0;transition:opacity .5s;pointer-events:none}
@@ -60,11 +81,12 @@ kbd{font:inherit;font-weight:600;color:var(--luz)}
 <canvas id="tela" aria-label="Cena noturna em 3D"></canvas>
 <section id="inicio">
   <h1>Monjolo</h1>
-  <p>Atravesse o viaduto, suba a avenida, entre no 525 e veja a cidade da janela do 18º andar.</p>
+  <p>É virada de ano em BH. Ache uma cerveja gelada na Sapucaí, suba a avenida e veja os fogos da janela do 18º andar.</p>
   <p id="carga" role="status">Abrindo…</p>
   <div id="inicios" hidden>
     <button data-inicio="viaduto">Começar no viaduto</button>
     <button data-inicio="avenida">Começar na avenida</button>
+    <button data-inicio="sapucai">Começar na Sapucaí</button>
     <button data-inicio="portaria">Perto da portaria</button>
     <button data-inicio="janela">Ver da janela</button>
   </div>
@@ -73,12 +95,16 @@ kbd{font:inherit;font-weight:600;color:var(--luz)}
 <nav id="barra">
   <button id="b-skate" aria-pressed="false">Pegar o skate</button>
   <button id="b-sozinho" aria-pressed="false">Andar até o prédio</button>
+  <button id="b-virar">Olhar para trás</button>
   <button id="b-camera">Vista aérea</button>
   <button id="b-luz" hidden>Apagar a luz</button>
   <button id="b-fora" hidden>Ver o prédio de fora</button>
   <button id="b-som" aria-pressed="true">Som ligado</button>
 </nav>
 <div id="manobras" class="dedo" hidden><button id="b-pular">Pular</button><button id="b-remar">Remar</button></div>
+<p id="missao" role="status"></p>
+<button id="b-pedir" hidden></button>
+<div id="fala" role="status" hidden><b id="quem"></b><p id="diz"></p><div id="respostas"></div></div>
 <button id="b-arco" hidden>Andar por cima do arco</button>
 <p id="aviso" role="status"></p>
 <div id="escuro"><p id="recado" role="status"></p></div>

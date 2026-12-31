@@ -25,6 +25,13 @@ export const alturaChao = (z) => {
   return -8 * (1 - suave(370, 400, z));
 };
 
+// Contorno do Parque Municipal no mapa, em metros: começa colado ao viaduto, do lado direito de quem sobe para a Floresta.
+const LIMITE = [[17, 445], [19, 299], [27, 293], [93, 293], [146, 274], [234, 218], [306, 172], [352, 128], [438, 128], [521, 185], [594, 258], [685, 341], [767, 431], [701, 506], [112, 512], [84, 500]];
+export const noParque = (x, z) => { let d = false; for (let i = 0, j = LIMITE.length - 1; i < LIMITE.length; j = i++) { const [a, b] = LIMITE[i], [c, e] = LIMITE[j]; if (b > z !== e > z && x < ((c - a) * (z - b)) / (e - b) + a) d = !d; } return d; };
+export const CENTRO = (x, z) => noParque(x, z) || (Math.abs(x) < 80 && z > 284 && z < 700) || (x < -60 && x > -136 && z > 478 && z < 520);
+// Copas junto ao viaduto: [x, z, altura, raio, tem pisca-pisca]. Passam da altura do tabuleiro.
+export const PARQUE = (() => { const R = sorteio(525), l = []; for (let z = 298; z < 444; z += 7) for (const [x, h] of [[20, 13], [29, 14.5], [39, 14], [51, 15]]) { const zz = z + (R() - 0.5) * 4; l.push([x + (R() - 0.5) * 4, zz, h + R() * 3 + (alturaChao(zz) < -4 ? 0 : -5.5), 4.4 + R() * 1.8, R() < 0.34]); } return l; })();
+
 // Cada poste ilumina os materiais por um laço no shader: dezenas de luzes sem custo de sombra.
 const MAX = 96;
 export const postes = {

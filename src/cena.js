@@ -1,6 +1,7 @@
 // Cenário: Viaduto Santa Tereza, avenida Assis Chateaubriand, as duas torres e a cidade em volta.
 import * as THREE from 'three';
-import { sorteio, suave, mix, VIADUTO as V, alturaRua, alturaChao, novaLuz, fosco, iluminar, copias, textura, MOLHADO, GASTO, RUIDO, molhados, obstaculos, blocos } from './base.js';
+import { centro } from './centro.js';
+import { sorteio, suave, mix, VIADUTO as V, alturaRua, alturaChao, novaLuz, fosco, iluminar, copias, textura, MOLHADO, GASTO, RUIDO, molhados, obstaculos, blocos, PARQUE, CENTRO, noParque } from './base.js';
 import { ruas, TAB } from './ruas.js';
 import { vizinhos, VIZ, BOCA } from './vizinhos.js';
 
@@ -31,6 +32,7 @@ export function criarCena(op = {}) {
   ceu(cena); terreno(cena); viaduto(cena, halos); avenida(cena, halos);
   const janelaCasa = torres(cena, halos);
   cidade(cena, halos); condominio(cena, halos); arvores(cena);
+  if (comRuas) centro(cena);
   if (comRuas) ruas(cena, halos, { faixa, calcada, asfalto, caixa, pecasCarro, matPredio, ruido });
   if (comRuas) vizinhos(cena, halos, { faixa, caixa, rampa, pecasCarro, matPredio, matJanela, ruido, obstaculo: (o) => obstaculos.push(o) });
   const carros = criarCarros(cena);
@@ -537,6 +539,7 @@ function cidade(cena, halos) {
   for (const x of [-210, -120, -48, 44, 105, 180, 270]) for (const z of [51, 91]) halos.push({ p: [x + z * 0.2, 4, z], c: [1, 0.75, 0.45], t: 2.6, f: 0.4, chao: 1, yc: -7.8 });
   // Vizinhos reconhecíveis na foto: prédio de esquina à esquerda e o bloco baixo à direita.
   if (!comRuas) { predio(-24, -26, 22, 21, 26); predio(-52, -20, 26, 26, 20); } if (!comRuas) { predio(-36, -216, 15, 46, 15); predio(-84, -128, 15, 30, 14); } if (!comRuas) predio(26, -24, 26, 12, 24); else predio(62, -26, 22, 24, 20); if (!comRuas) predio(27, -48, 22, 8, 18);
+  if (comRuas) for (const l of [pred, casas, lajes, telh, galp]) l.splice(0, l.length, ...l.filter((o) => !CENTRO(o.p[0], o.p[2])));
   const piram = new THREE.CylinderGeometry(0.12, 1, 1, 4); piram.rotateY(Math.PI / 4);
   const mat = matPredio();
   cena.add(copias(cubo, mat, pred), copias(cubo, mat, casas), copias(cubo, fosco('#ffffff', 0.95), lajes), copias(piram, fosco('#ffffff', 0.95), telh), copias(cubo, fosco('#6f6a66', 0.9), galp));
@@ -592,8 +595,10 @@ function arvores(cena) {
   arv(12.9, -115.6, 2.7, 1.0, 220);
   for (let i = 0; i < 34; i++) { const z = -115.4 - R() * 6.5, x = 10.3 + R() * 4; arv(x, z, 0.5 + subidaRampa(x), 0.6 + R() * 0.35, 110); }
   for (let z = -85; z > -103; z -= 0.8) arv(14.5, z, 1.55, 0.95 + R() * 0.3, 90); // cerca viva no pé do muro
-  for (let i = 0; i < 330; i++) { const x = 14 + R() * 300, z = 266 + R() * 160; arv(x, z, 7 + R() * 6, 4.5 + R() * 2.5, 70); } // parque
-  for (let i = 0; i < 420; i++) { const x = (R() - 0.5) * 900, z = -420 + R() * 660; if (Math.abs(x) < 16 || (z > 34 && z < 108) || (x > 6 && x < 86 && z > -150 && z < -10) || (comRuas && (TAB(x, z) || VIZ(x, z)))) continue; arv(x, z, 5 + R() * 3, 3 + R() * 1.6, 46); }
+  const antes = [copa.length, tronco.length]; for (let i = 0; i < 330; i++) { const x = 14 + R() * 300, z = 266 + R() * 160; arv(x, z, 7 + R() * 6, 4.5 + R() * 2.5, 70); } // parque
+  if (comRuas) { [copa.length, tronco.length] = antes; const Q = sorteio(1897); for (let i = 0, n = 0; i < 4000 && n < 560; i++) { const x = 56 + Q() * 700, z = 128 + Q() * 380; if (noParque(x, z) && (x < 330 || Q() < 0.35)) { arv(x, z, 9 + Q() * 6, 5 + Q() * 2.8, 70); n++; } } } // no contorno verdadeiro
+  for (let i = 0; i < 420; i++) { const x = (R() - 0.5) * 900, z = -420 + R() * 660; if (Math.abs(x) < 16 || (z > 34 && z < 108) || (x > 6 && x < 86 && z > -150 && z < -10) || (comRuas && (TAB(x, z) || VIZ(x, z) || CENTRO(x, z)))) continue; arv(x, z, 5 + R() * 3, 3 + R() * 1.6, 46); }
+  if (comRuas) for (const [x, z, h, r] of PARQUE) arv(x, z, h, r, 330);
   if (comRuas) { // vizinhança: quaresmeiras floridas na praça, fícus e as copas do miolo das quadras
     for (const [x, z, h, r, n, f] of [[-14, -141, 5.4, 3.1, 700, 0.55], [-18.5, -142.5, 4.8, 2.6, 520, 0.6], [-13.2, -154, 5.2, 3, 700, 0.6], [-13, -165, 5.6, 3.2, 700, 0.45], [-28, -135.5, 6.6, 3.6, 600, 0], [-20, -43, 5.5, 3, 420, 0], [-14, -72, 6.2, 3.1, 600, 0], [13, -60.6, 8.6, 3.5, 900, 0], [14, -184, 8, 4.4, 700, 0], [21, -188, 8.4, 4.6, 600, 0], [15, -195, 7.4, 4, 600, 0], [14.6, -234, 4.2, 2.1, 420, 0], [14.6, -153, 6.8, 3.4, 600, 0]]) arv(x, z, h, r, n, f);
     for (const [x, z] of [[-56, -86], [-88, -92], [-82, -98], [-42, -124], [-34, -60], [-108, -148], [-60, -206], [-44, -243], [-60, -246], [-76, -246], [-32, -246], [46, -211], [40, -218], [62, -192], [60, -204], [112, -96], [113, -140], [114, -170], [113, -200], [112, -226], [46, -38], [70, -38]]) arv(x, z, 5.5 + R() * 3, 3 + R() * 1.8, 170);

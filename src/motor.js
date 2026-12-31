@@ -76,9 +76,10 @@ const comp = new EffectComposer(gl, RT(W, H));
 comp.addPass(new TexturePass(somaRT.texture));
 comp.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.34, 0.75, 1.0));
 comp.addPass(new OutputPass());
-const fim = new ShaderPass({ uniforms: { tDiffuse: { value: null }, q: { value: 0 }, esc: { value: 1 } }, vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }',
-  fragmentShader: `varying vec2 u; uniform sampler2D tDiffuse; uniform float q,esc; float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233))+q*3.7)*43758.5453); }
-  void main(){ vec3 c=texture2D(tDiffuse,u).rgb; vec2 p=u-.5; c*=1.-smoothstep(.35,.95,length(p*vec2(1.1,1.)))*.45; c+=(h(gl_FragCoord.xy)-.5)*.022; gl_FragColor=vec4(c*esc,1.); }` });
+const fim = new ShaderPass({ uniforms: { tDiffuse: { value: null }, q: { value: 0 }, esc: { value: 1 }, beb: { value: 0 }, tb: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }',
+  fragmentShader: `varying vec2 u; uniform sampler2D tDiffuse; uniform float q,esc,beb,tb; float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233))+q*3.7)*43758.5453); }
+  void main(){ vec3 c=texture2D(tDiffuse,u).rgb; vec2 p=u-.5;
+    if(beb>.001){ vec2 o=vec2(sin(u.y*7.+tb*1.3),cos(u.x*6.+tb*1.1))*.0035*beb, d=vec2(.009*sin(tb*.8),.004*cos(tb*1.1))*beb; c=mix(texture2D(tDiffuse,u+o).rgb,texture2D(tDiffuse,u+o+d).rgb,.42*beb); c=mix(c,c*vec3(1.08,1.,.88),beb*.6); } c*=1.-smoothstep(.35,.95,length(p*vec2(1.1,1.)))*.45; c+=(h(gl_FragCoord.xy)-.5)*.022; gl_FragColor=vec4(c*esc,1.); }` });
 comp.addPass(fim);
 
 
